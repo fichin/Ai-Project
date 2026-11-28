@@ -61,6 +61,12 @@ export const env = {
   devDatabaseSupabaseRef: (process.env.DEV_DATABASE_SUPABASE_REF || '').trim().toLowerCase(),
   // Render sets RENDER=true on every service; a second sign we're in production.
   onRender: Boolean(process.env.RENDER),
+  // Error tracking is off unless this is set (see lib/sentry.js), so local
+  // runs, tests and CI never send anything.
+  sentryDsn: (process.env.SENTRY_DSN || '').trim(),
+  // Render sets the deployed commit; Sentry shows it as the release, so an
+  // error points at the exact code that threw it.
+  release: process.env.RENDER_GIT_COMMIT || undefined,
   // Local SQLite file for the dev-only email outbox ONLY (see
   // db/devOutboxDb.js) — not the app's database, which is Postgres above.
   devOutboxDbPath: process.env.DATABASE_PATH || defaultDevOutboxDbPath,

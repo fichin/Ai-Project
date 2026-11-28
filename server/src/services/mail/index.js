@@ -2,6 +2,7 @@ import { env } from '../../config/env.js'
 import { logProvider } from './providers/logProvider.js'
 import { resendProvider } from './providers/resendProvider.js'
 import { logger } from '../../lib/logger.js'
+import { reportError } from '../../lib/sentry.js'
 
 // Mirrors the AI provider factory: a single switch point. Real emails only
 // go out once RESEND_API_KEY is set AND the app is running in production —
@@ -24,5 +25,6 @@ export function sendEmail(message, provider = getMailProvider()) {
     .then(() => provider.send(message))
     .catch((err) => {
       logger.error({ err, provider: provider.name, subject: message.subject }, 'email sending failed')
+      reportError(err)
     })
 }

@@ -77,7 +77,9 @@ test('server.js exits with the message before it starts listening', async () => 
       LOG_LEVEL: 'info',
     },
     encoding: 'utf8',
-    timeout: 10_000,
+    // Only a backstop in case the server wrongly starts listening. A real
+    // start takes ~1 s alone but up to ~8 s while every test file runs at once.
+    timeout: 30_000,
   })
   const output = result.stdout + result.stderr
   assert.equal(result.status, 1)
