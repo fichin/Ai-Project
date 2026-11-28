@@ -47,6 +47,12 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
 - **Monitoring**: a daily GitHub Actions check of the live demo opens an
   `outage` issue when the backend or database is down, with a
   [runbook](docs/runbook.md) for what to do.
+- **Logs and error tracking**: structured JSON logs (pino) with one line per
+  request and a request id on every line, returned as `X-Request-Id`.
+  Passwords, tokens, cookies and keys are redacted, and emails are never
+  logged. Unexpected 5xx errors go to Sentry, tagged with the request id and
+  scrubbed of personal data, so an error in Sentry leads straight to its
+  logs ([runbook](docs/runbook.md#find-an-error-sentry-then-the-logs)).
 - **Database migrations**: numbered SQL files in `server/migrations/`,
   tracked in a `schema_migrations` table with checksums, so each runs once.
   All pending migrations run in one transaction, behind a lock. The runner
@@ -55,7 +61,7 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
 - **Tests + CI**: 215 frontend tests (Vitest + React Testing Library) and
-  140 backend tests (`node:test`), including integration tests of the real
+  169 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -80,8 +86,9 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
 - **Frontend:** React 19, Vite, React Router, TanStack Query
 - **Backend:** Node.js, Express
 - **Database:** PostgreSQL (Supabase)
-- **Email:** Resend (verification/reset links), with a console-log +
-  local-outbox fallback for development
+- **Email:** Resend (verification/reset links), with a local outbox for
+  development (`GET /api/dev/outbox`)
+- **Observability:** pino structured logs, Sentry error tracking
 - **AI:** Anthropic Claude in production; Groq as fallback config and a mock
   provider for local development
 - **Testing/CI:** Vitest, React Testing Library, `node:test`, GitHub Actions
@@ -129,6 +136,8 @@ inline; the essentials:
 | `FRONTEND_URL` | Where the frontend is deployed — used to build links in verification/reset emails |
 | `ANTHROPIC_API_KEY` / `GROQ_API_KEY` | AI provider key(s); falls back to a mock provider when both are unset |
 | `RESEND_API_KEY` | Sends real verification/reset emails in production |
+| `LOG_LEVEL` | Optional: `debug`, `info` (default), `warn`, … |
+| `SENTRY_DSN` | Optional: turns on error tracking; off when empty |
 | `TRUST_PROXY_HOPS` | Reverse-proxy hop count used to resolve the real client IP for rate limiting — see Security below |
 | `DEMO_EMAIL` | The public demo account's email, exempted from the per-email login rate limit |
 
@@ -147,9 +156,10 @@ Backend tests use Node's built-in test runner:
 cd server && npm test
 ```
 
-140 tests. Unit tests cover the rate limiters (login/email throttling,
+169 tests. Unit tests cover the rate limiters (login/email throttling,
 IP-spoofing resistance, the demo-account exemption), the chat service, the
-AI providers, the development-database guard, and the database: the
+AI providers, the development-database guard, log redaction and request
+ids, what is (and isn't) sent to Sentry, and the database: the
 migration runner, the TEXT-to-timestamptz conversion, rollback files, and
 every changed repository query.
 
