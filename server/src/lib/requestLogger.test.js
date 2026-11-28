@@ -17,16 +17,27 @@ async function start(routes) {
   const server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const url = `http://127.0.0.1:${server.address().port}`
-  // The log line is written on 'close', just after the client has its answer.
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+  // The request line is written on 'close', just after the client has its
+  // answer. Wait for it instead of sleeping a fixed time: under a busy test
+  // run a fixed sleep is sometimes too short, and the test turns flaky.
+  async function waitForRequestLines(count) {
+    const deadline = Date.now() + 2000
+    while (lines.filter((line) => JSON.parse(line).status !== undefined).length < count) {
+      if (Date.now() > deadline) throw new Error(`expected ${count} request line(s), got: ${lines.join('')}`)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+  }
+  let requests = 0
   return {
     url,
     lines,
     entries: () => lines.map((line) => JSON.parse(line)),
     get: async (path, headers = {}) => {
+      requests += 1
+      const expected = requests
       const res = await fetch(url + path, { headers })
       await res.text()
-      await settle()
+      await waitForRequestLines(expected)
       return res
     },
     close: () => new Promise((resolve) => server.close(resolve)),

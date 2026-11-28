@@ -1,3 +1,5 @@
+import { logger } from '../lib/logger.js'
+
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) {
     return next(err)
@@ -26,6 +28,7 @@ export function errorHandler(err, req, res, next) {
     return res.status(err.status).json({ error: err.message })
   }
 
-  console.error(err)
+  // request_id comes from the request context (see lib/logger.js).
+  logger.error({ err }, 'unhandled error')
   res.status(err.status || 500).json({ error: 'Internal server error' })
 }

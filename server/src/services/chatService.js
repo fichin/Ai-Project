@@ -18,6 +18,7 @@ import { daysAgo, withTransaction } from '../db/postgresClient.js'
 import { buildModelMessages } from './chatHistory.js'
 import { titleFromMessage } from '../utils/titleFromMessage.js'
 import { env } from '../config/env.js'
+import { logger } from '../lib/logger.js'
 import {
   MAX_ASSISTANT_MESSAGES_PER_CONVERSATION,
   SYSTEM_PROMPT,
@@ -79,13 +80,13 @@ export async function generateChatReply(messages, provider = getAiProvider()) {
   try {
     reply = await provider.generateReply({ system: SYSTEM_PROMPT, messages })
   } catch (error) {
-    console.error(`[ai:${provider.name}] failed to generate a reply:`, error)
+    logger.error({ err: error, provider: provider.name }, 'AI provider failed to generate a reply')
     throw new AiProviderError('The AI provider is currently unavailable. Please try again later.')
   }
 
   // Saving a blank assistant message would also burn one of the user's quota slots.
   if (typeof reply !== 'string' || reply.trim() === '') {
-    console.error(`[ai:${provider.name}] returned an empty reply`)
+    logger.error({ provider: provider.name }, 'AI provider returned an empty reply')
     throw new AiProviderError('The AI provider returned an empty reply. Please try again.')
   }
   return reply

@@ -64,11 +64,25 @@ test('server.js exits with the message before it starts listening', async () => 
     cwd: new URL('../..', import.meta.url),
     // Explicit values win over server/.env (dotenv never overrides), so this
     // can't pick up a real DATABASE_URL. The URL is fake and never dialled.
-    env: { ...process.env, DATABASE_URL: PROD_POOLER, NODE_ENV: 'development', RENDER: '', DEV_DATABASE_SUPABASE_REF: '', PORT: '0' },
+    // NODE_TEST_CONTEXT cleared and LOG_LEVEL set: the child logs like a real
+    // dev server would, through the pretty worker thread.
+    env: {
+      ...process.env,
+      DATABASE_URL: PROD_POOLER,
+      NODE_ENV: 'development',
+      RENDER: '',
+      DEV_DATABASE_SUPABASE_REF: '',
+      PORT: '0',
+      NODE_TEST_CONTEXT: '',
+      LOG_LEVEL: 'info',
+    },
     encoding: 'utf8',
     timeout: 10_000,
   })
+  const output = result.stdout + result.stderr
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /not a local or development database/)
-  assert.doesNotMatch(result.stdout, /listening/)
+  // Proves the message survives the exit instead of dying with the worker.
+  assert.match(output, /not a local or development database/)
+  assert.doesNotMatch(output, /listening/)
+  assert.doesNotMatch(output, /secret-pw/)
 })

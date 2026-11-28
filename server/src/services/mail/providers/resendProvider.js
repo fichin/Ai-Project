@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import { env } from '../../../config/env.js'
+import { logger } from '../../../lib/logger.js'
 
 let client = null
 
@@ -40,10 +41,10 @@ export const resendProvider = {
       throw new Error(`Resend failed to send email: ${error.message ?? error}`)
     }
 
-    // sendEmail() callers fire-and-forget (see auth.routes.js) rather than
-    // awaiting/inspecting the result, so this is the only place a
-    // successful send (and its message id) is ever visible.
-    console.log(`[mail:resend] Sent "${subject}" to ${to} (id: ${data?.id})`)
+    // sendEmail() callers fire-and-forget (see auth.routes.js), so this is
+    // the only place a successful send is visible. Resend's message id finds
+    // the email in Resend's dashboard; the address stays out of the logs.
+    logger.info({ provider: 'resend', subject, messageId: data?.id }, 'email sent')
 
     return data
   },
