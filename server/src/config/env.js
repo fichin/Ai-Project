@@ -20,6 +20,11 @@ function minutes(n) {
 
 export const env = {
   nodeEnv,
+  // See lib/logger.js. Empty means "pick the default for this environment".
+  logLevel: (process.env.LOG_LEVEL || '').trim().toLowerCase(),
+  // node --test sets this in every test process, including unit tests that
+  // never set NODE_ENV=test.
+  underTestRunner: Boolean(process.env.NODE_TEST_CONTEXT),
   port: process.env.PORT || 4000,
   // Render puts exactly one reverse proxy in front of this app, which
   // appends the real client IP as the LAST entry of X-Forwarded-For and
