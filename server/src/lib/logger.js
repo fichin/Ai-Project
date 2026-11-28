@@ -1,5 +1,11 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import pino from 'pino'
 import { env } from '../config/env.js'
+
+// Holds the current request's id while that request is being handled, so a
+// log line from deep inside a service (which never sees req) still carries
+// it. lib/requestLogger.js starts the context for each request.
+export const requestContext = new AsyncLocalStorage()
 
 // Second line of defence. The first is that request logs are built from an
 // allow-list (lib/requestLogger.js) and never include headers or bodies.
@@ -39,6 +45,10 @@ export function createLogger({ level, pretty = false, destination } = {}) {
     level,
     redact: { paths: REDACT_PATHS, censor: REDACTED },
     timestamp: pino.stdTimeFunctions.isoTime,
+    mixin() {
+      const requestId = requestContext.getStore()?.requestId
+      return requestId ? { request_id: requestId } : {}
+    },
   }
   if (destination) return pino(options, destination)
   // pino-pretty is a dev dependency: only loaded outside production.
