@@ -34,6 +34,15 @@ which saves it to disk cleanly.
 - To start from empty, stop it and delete `server/data/dev-db/`.
 - PGlite is Postgres 19; Supabase runs 17. CI tests on 17 (see below).
 
+## Logs
+
+`npm run dev` prints readable, coloured log lines: one per request (method,
+path, status, duration) plus anything the code logs, each with the request
+id. `LOG_LEVEL=debug` in `server/.env` also shows the health checks. Email
+bodies are never logged, even locally: read verification and reset links at
+`http://localhost:4000/api/dev/outbox`. Tests are silent unless you set
+`LOG_LEVEL`.
+
 ## The guard
 
 Outside production, `npm run dev` and `npm start` refuse to start unless

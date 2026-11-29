@@ -16,9 +16,14 @@ import devRoutes from './routes/dev.routes.js'
 import { notFound } from './middleware/notFound.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import { requireAuth } from './middleware/requireAuth.js'
+import { requestLogger } from './lib/requestLogger.js'
 
-export function createApp() {
+export function createApp({ log } = {}) {
   const app = express()
+
+  // First, so every request gets an id and a log line, including ones that
+  // helmet, CORS or the JSON parser reject further down.
+  app.use(requestLogger({ log }))
 
   // See config/env.js: Render puts exactly one proxy in front of this app,
   // which appends the real client IP as the LAST X-Forwarded-For entry.

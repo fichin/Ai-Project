@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { getPostgresPool } from '../db/postgresClient.js'
+import { logger } from '../lib/logger.js'
 
 // Takes the pool-getter as a parameter so health.routes.test.js can inject
 // a fake one and exercise the real route logic without touching Postgres
@@ -32,7 +33,7 @@ export function createHealthRouter(getPool) {
       await getPool().query('SELECT 1')
       res.json({ status: 'ok' })
     } catch (error) {
-      console.error('[health/db] database check failed:', error)
+      logger.error({ err: error }, 'database health check failed')
       res.status(503).json({ status: 'error' })
     }
   })

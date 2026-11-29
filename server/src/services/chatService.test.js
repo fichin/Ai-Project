@@ -8,6 +8,7 @@ import {
   ConversationQuotaError,
 } from './chatService.js'
 import { AiProviderError } from './ai/AiProviderError.js'
+import { logger } from '../lib/logger.js'
 import { MAX_ASSISTANT_MESSAGES_PER_CONVERSATION } from '../config/chat.js'
 
 const TX = { name: 'transaction client' }
@@ -133,7 +134,8 @@ test('a new conversation is refused when the user is at the conversation cap', a
   assert.equal(calls.aiMessages, null)
 })
 
-const quietConsole = (t) => t.mock.method(console, 'error', () => {})
+// The logger is silent under tests; the spy records what would have been logged.
+const spyOnErrors = (t) => t.mock.method(logger, 'error')
 
 test('generateChatReply: passes the system prompt and messages to the provider', async () => {
   let received
@@ -146,15 +148,17 @@ test('generateChatReply: passes the system prompt and messages to the provider',
 })
 
 test('generateChatReply: an empty or blank reply is an AiProviderError', async (t) => {
-  quietConsole(t)
+  const errors = spyOnErrors(t)
   for (const reply of ['', '   ', undefined]) {
     const provider = { name: 'fake', generateReply: async () => reply }
     await assert.rejects(generateChatReply([], provider), AiProviderError)
   }
+  assert.equal(errors.mock.callCount(), 3)
+  assert.deepEqual(errors.mock.calls[0].arguments[0], { provider: 'fake' })
 })
 
 test('generateChatReply: a provider crash becomes an AiProviderError', async (t) => {
-  quietConsole(t)
+  const errors = spyOnErrors(t)
   const provider = {
     name: 'fake',
     generateReply: async () => {
@@ -162,4 +166,8 @@ test('generateChatReply: a provider crash becomes an AiProviderError', async (t)
     },
   }
   await assert.rejects(generateChatReply([], provider), AiProviderError)
+  // The original cause is kept for the logs, though the user sees a generic message.
+  const [fields] = errors.mock.calls[0].arguments
+  assert.equal(fields.provider, 'fake')
+  assert.equal(fields.err.message, 'socket hang up')
 })

@@ -80,6 +80,15 @@ test('errors are JSON: unknown route, broken JSON body, oversized body', async (
   assert.equal((await post(JSON.stringify({ email: 'x'.repeat(30_000) }))).status, 413)
 })
 
+test('every response carries an X-Request-Id, errors included', async () => {
+  for (const path of ['/health', '/projects', '/nope']) {
+    const res = await fetch(`${app.baseUrl}${path}`)
+    assert.match(res.headers.get('x-request-id') ?? '', /^[0-9a-f-]{36}$/, path)
+  }
+  const echoed = await fetch(`${app.baseUrl}/health`, { headers: { 'X-Request-Id': 'trace-42' } })
+  assert.equal(echoed.headers.get('x-request-id'), 'trace-42')
+})
+
 test('the migrated schema matches the migrations exactly on this Postgres', async () => {
   // In CI this is Postgres 17, the version Supabase runs, where PGlite is 19.
   // A difference between engines (like PG18's NOT NULL rows) shows up here.

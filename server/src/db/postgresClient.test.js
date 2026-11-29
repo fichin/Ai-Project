@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isLocalHost, sslFor } from './postgresClient.js'
+import { getPostgresPool, isLocalHost, setPostgresPoolForTests, sslFor } from './postgresClient.js'
 
 const TLS = { rejectUnauthorized: false }
 
@@ -28,4 +28,18 @@ test('an unparseable URL keeps TLS rather than turning it off', () => {
 test('IPv6 hostnames keep their brackets in URL, so the set lists [::1]', () => {
   assert.equal(new URL('postgres://h@[::1]:5432/db').hostname, '[::1]')
   assert.equal(isLocalHost('[::1]'), true)
+})
+
+// Without a listener, a dropped idle connection crashes the API process.
+// Creating a Pool doesn't connect, so this needs no database.
+test('the app pool survives an idle connection being killed', async () => {
+  setPostgresPoolForTests(null)
+  const pool = getPostgresPool()
+  try {
+    const killed = Object.assign(new Error('terminating connection due to administrator command'), { code: '57P01' })
+    assert.doesNotThrow(() => pool.emit('error', killed))
+  } finally {
+    await pool.end()
+    setPostgresPoolForTests(null)
+  }
 })

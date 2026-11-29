@@ -20,6 +20,11 @@ function minutes(n) {
 
 export const env = {
   nodeEnv,
+  // See lib/logger.js. Empty means "pick the default for this environment".
+  logLevel: (process.env.LOG_LEVEL || '').trim().toLowerCase(),
+  // node --test sets this in every test process, including unit tests that
+  // never set NODE_ENV=test.
+  underTestRunner: Boolean(process.env.NODE_TEST_CONTEXT),
   port: process.env.PORT || 4000,
   // Render puts exactly one reverse proxy in front of this app, which
   // appends the real client IP as the LAST entry of X-Forwarded-For and
@@ -56,6 +61,12 @@ export const env = {
   devDatabaseSupabaseRef: (process.env.DEV_DATABASE_SUPABASE_REF || '').trim().toLowerCase(),
   // Render sets RENDER=true on every service; a second sign we're in production.
   onRender: Boolean(process.env.RENDER),
+  // Error tracking is off unless this is set (see lib/sentry.js), so local
+  // runs, tests and CI never send anything.
+  sentryDsn: (process.env.SENTRY_DSN || '').trim(),
+  // Render sets the deployed commit; Sentry shows it as the release, so an
+  // error points at the exact code that threw it.
+  release: process.env.RENDER_GIT_COMMIT || undefined,
   // Local SQLite file for the dev-only email outbox ONLY (see
   // db/devOutboxDb.js) — not the app's database, which is Postgres above.
   devOutboxDbPath: process.env.DATABASE_PATH || defaultDevOutboxDbPath,

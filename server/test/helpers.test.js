@@ -3,7 +3,8 @@
 import { startTestApp } from './helpers/app.js'
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { assertLocalTestServer, createTestDatabase } from './helpers/db.js'
+import pg from 'pg'
+import { assertLocalTestServer, createTestDatabase, endPoolAndWait } from './helpers/db.js'
 
 let app
 
@@ -57,6 +58,27 @@ test('two test databases do not see each other', async () => {
     assert.equal(rows[0].n, 0)
   } finally {
     await other.close()
+  }
+})
+
+// CI crashed once: close() dropped the database while a pool connection was
+// still open (pool.end() alone doesn't wait), and Postgres killed it.
+// Checking the socket right when the pool says "closed" makes the gap visible
+// on any machine, fast or slow, without having to win the race.
+test('endPoolAndWait resolves only once every connection is really closed', async () => {
+  const database = await createTestDatabase()
+  // A pool of our own on the fresh database: its own pool never connected,
+  // so even PGlite's one-session socket server has just this connection.
+  const pool = new pg.Pool({ connectionString: database.pool.options.connectionString, ssl: false, max: 1 })
+  try {
+    const client = await pool.connect()
+    const socket = client.connection.stream
+    client.release()
+
+    await endPoolAndWait(pool)
+    assert.ok(socket.destroyed, 'a connection was still open when the pool reported closed')
+  } finally {
+    await database.close()
   }
 })
 
