@@ -75,6 +75,9 @@ test('server.js exits with the message before it starts listening', async () => 
       PORT: '0',
       NODE_TEST_CONTEXT: '',
       LOG_LEVEL: 'info',
+      // A developer's server/.env may hold the real DSN: a test must never
+      // report to the real Sentry project (and loading it slows the child).
+      SENTRY_DSN: '',
     },
     encoding: 'utf8',
     // Only a backstop in case the server wrongly starts listening. A real
