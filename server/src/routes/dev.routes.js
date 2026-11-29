@@ -11,9 +11,9 @@ router.get('/dev/outbox', (req, res) => {
   const rows =
     typeof to === 'string' && to.length > 0
       ? getDevOutboxDb()
-          .prepare('SELECT * FROM dev_outbox_emails WHERE to_email = ? ORDER BY created_at DESC LIMIT 20')
+          .prepare('SELECT * FROM dev_outbox_emails WHERE to_email = ? ORDER BY id DESC LIMIT 20')
           .all(to.trim().toLowerCase())
-      : getDevOutboxDb().prepare('SELECT * FROM dev_outbox_emails ORDER BY created_at DESC LIMIT 20').all()
+      : getDevOutboxDb().prepare('SELECT * FROM dev_outbox_emails ORDER BY id DESC LIMIT 20').all()
 
   res.json(rows)
 })
