@@ -50,11 +50,31 @@ async function createOnServer(serverUrl, migrations) {
 
   const pool = new pg.Pool({ connectionString: url.href, ssl: false })
   return withHelpers(pool, async () => {
-    await pool.end()
+    await endPoolAndWait(pool)
     // FORCE: a connection the test forgot to release must not block the drop.
     await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
     await admin.end()
   })
+}
+
+// pool.end() resolves once it has *asked* every connection to close, not
+// once they are closed. A DROP ... WITH (FORCE) sent in that gap kills a
+// connection that is still open; Postgres sends it "terminating connection
+// due to administrator command", the pool re-emits that as an 'error' with
+// no listener, and the process crashes after the tests have finished.
+// The pool emits 'remove' when a connection's socket has really closed.
+export async function endPoolAndWait(pool) {
+  const open = pool.totalCount
+  let closed = 0
+  const allClosed = new Promise((resolve) => {
+    if (open === 0) return resolve()
+    pool.on('remove', () => {
+      closed += 1
+      if (closed === open) resolve()
+    })
+  })
+  await pool.end()
+  await allClosed
 }
 
 async function createOnPglite(migrations) {
@@ -64,7 +84,8 @@ async function createOnPglite(migrations) {
   // max 1: the socket server shares one session between all connections.
   const pool = new pg.Pool({ connectionString: `postgres://postgres@127.0.0.1:${port}/postgres`, ssl: false, max: 1 })
   return withHelpers(pool, async () => {
-    await pool.end()
+    // Same gap here: stopping the socket server under an open connection.
+    await endPoolAndWait(pool)
     await server.stop()
     await db.close()
   })

@@ -61,7 +61,7 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
 - **Tests + CI**: 215 frontend tests (Vitest + React Testing Library) and
-  169 backend tests (`node:test`), including integration tests of the real
+  171 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -156,7 +156,7 @@ Backend tests use Node's built-in test runner:
 cd server && npm test
 ```
 
-169 tests. Unit tests cover the rate limiters (login/email throttling,
+171 tests. Unit tests cover the rate limiters (login/email throttling,
 IP-spoofing resistance, the demo-account exemption), the chat service, the
 AI providers, the development-database guard, log redaction and request
 ids, what is (and isn't) sent to Sentry, and the database: the

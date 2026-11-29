@@ -1,7 +1,16 @@
 import pg from 'pg'
 import { env } from '../config/env.js'
+import { logger } from '../lib/logger.js'
 
 const { Pool } = pg
+
+// An idle connection can die on its own: Supabase restarts, its pooler
+// drops idle clients. pg-pool then discards that connection (the next query
+// opens a new one) and emits 'error' on the pool; with no listener, Node
+// turns that into an uncaught exception and the whole API process exits.
+export function onIdleConnectionError(err) {
+  logger.warn({ err }, 'idle database connection lost; the pool will reconnect')
+}
 
 let pool = null
 
@@ -38,6 +47,7 @@ export function getPostgresPool() {
       ssl: sslFor(env.databaseUrl),
       max: env.databasePoolMax,
     })
+    pool.on('error', onIdleConnectionError)
   }
   return pool
 }
