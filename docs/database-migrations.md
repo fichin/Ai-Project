@@ -167,21 +167,27 @@ so Postgres already undid all of it.
 
 **It succeeded, but the app is broken:** schema and code must go back together.
 
-1. Supabase SQL editor, in one transaction, in reverse order:
+1. Supabase SQL editor, in one transaction, newest first, only as far back
+   as the broken migration. For example, undoing only the demo users:
 
    ```sql
    BEGIN;
-   -- paste server/migrations/down/0003_drop_dev_outbox_emails.down.sql
-   -- paste server/migrations/down/0002_timestamptz.down.sql
-   DELETE FROM schema_migrations
-     WHERE name IN ('0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql');
+   -- paste server/migrations/down/0004_demo_users.down.sql
+   DELETE FROM schema_migrations WHERE name = '0004_demo_users.sql';
    COMMIT;
    ```
 
+   Going further back, paste `0003_drop_dev_outbox_emails.down.sql`, then
+   `0002_timestamptz.down.sql`, and delete their `schema_migrations` rows in
+   the same transaction.
+
 2. Render → the API service → roll back to the deploy before the PR.
 
-The down file turns timestamps back into the old TEXT format and loses
-fractions of a second, which the old code never had anyway.
+What the down files lose:
+- `0004`: every demo account, with its data. They are temporary anyway, and
+  without the `is_demo` column they would turn into permanent accounts.
+- `0002`: timestamps go back to the old TEXT format and lose fractions of a
+  second, which the old code never had anyway.
 
 **Last resort, restore the backup.** This replaces the tables with the state
 from step 1, so anything written since then is lost:
