@@ -50,6 +50,14 @@ test('a demo user without an expiry is rejected: it would never be cleaned up', 
   await assert.rejects(addUser('demo-2@demo.invalid', { isDemo: true }), /users_demo_expiry/)
 })
 
+// The other half of the rule. Without it, any UPDATE that sets expires_at on
+// a real user would hand that account to the cleanup job.
+test('a real user with an expiry is rejected: it must never be cleaned up', async () => {
+  await assert.rejects(addUser('ada@example.com', { expiresAt: TOMORROW }), /users_demo_expiry/)
+  const { rows } = await addUser('bob@example.com')
+  await assert.rejects(db.query('UPDATE users SET expires_at = $1 WHERE id = $2', [TOMORROW, rows[0].id]), /users_demo_expiry/)
+})
+
 test('the cleanup query uses the partial index, which holds only demo users', async () => {
   const { rows } = await db.query(`SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_users_demo_expires_at'`)
   assert.equal(rows.length, 1)
