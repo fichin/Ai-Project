@@ -20,6 +20,19 @@ export async function createUser({ email, name, passwordHash }) {
   return getUserById(rows[0].id)
 }
 
+// A demo visitor: no password (nobody can log in as them; the session from
+// POST /api/demo is the only way in), verified because no email is ever sent
+// to a .invalid address. db: the transaction that also seeds their data.
+export async function createDemoUser(db, { email, expiresAt }) {
+  const { rows } = await db.query(
+    `INSERT INTO users (email, name, email_verified_at, is_demo, expires_at)
+     VALUES ($1, 'Demo visitor', now(), true, $2)
+     RETURNING *`,
+    [email, expiresAt],
+  )
+  return rows[0]
+}
+
 export async function updateUserPassword(userId, passwordHash) {
   await getPostgresPool().query(
     `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2`,

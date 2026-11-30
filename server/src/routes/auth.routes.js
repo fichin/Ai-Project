@@ -32,47 +32,15 @@ import { AVATAR_IDS } from '../config/avatars.js'
 import { logActivity } from '../db/activityRepository.js'
 import { ACTIVITY_TYPES } from '../config/activity.js'
 import { MAX_NAME_LENGTH } from '../config/limits.js'
-import { env } from '../config/env.js'
-import {
-  SESSION_COOKIE_NAME,
-  SESSION_TTL_DAYS,
-  EMAIL_NOT_VERIFIED_CODE,
-  EMAIL_NOT_VERIFIED_MESSAGE,
-} from '../config/auth.js'
+import { SESSION_COOKIE_NAME, EMAIL_NOT_VERIFIED_CODE, EMAIL_NOT_VERIFIED_MESSAGE } from '../config/auth.js'
+import { setSessionCookie, toPublicUser } from '../lib/session.js'
 
 const router = Router()
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// In production the frontend and API are on different domains, so the
-// browser only sends the session cookie back cross-site if it's
-// `sameSite: 'none'` — which itself requires `secure: true`. Locally
-// they share `localhost` over plain HTTP, where `secure` would drop the
-// cookie entirely, so dev keeps the original `lax`/non-secure behavior.
-const SESSION_COOKIE_OPTIONS = {
-  httpOnly: true,
-  sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-  secure: env.nodeEnv === 'production',
-  maxAge: SESSION_TTL_DAYS * 24 * 60 * 60 * 1000,
-  path: '/',
-}
-
 const GENERIC_VERIFICATION_MESSAGE = 'If an account with that email needs verification, a new link has been sent.'
 const GENERIC_RESET_MESSAGE = 'If an account with that email exists, a password reset link has been sent.'
-
-function toPublicUser(user) {
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    emailVerified: Boolean(user.email_verified_at),
-    avatarId: user.avatar_id ?? null,
-  }
-}
-
-function setSessionCookie(res, token) {
-  res.cookie(SESSION_COOKIE_NAME, token, SESSION_COOKIE_OPTIONS)
-}
 
 function isValidEmail(email) {
   return typeof email === 'string' && EMAIL_REGEX.test(email.trim())

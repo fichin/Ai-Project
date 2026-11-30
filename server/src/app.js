@@ -4,6 +4,7 @@ import helmet from 'helmet'
 import { env } from './config/env.js'
 import healthRoutes from './routes/health.routes.js'
 import authRoutes from './routes/auth.routes.js'
+import demoRoutes from './routes/demo.routes.js'
 import chatRoutes from './routes/chat.routes.js'
 import projectsRoutes from './routes/projects.routes.js'
 import agentsRoutes from './routes/agents.routes.js'
@@ -46,6 +47,8 @@ export function createApp({ log } = {}) {
 
   app.use('/api', healthRoutes)
   app.use('/api', authRoutes)
+  // Public, like the auth routes: it is how a visitor without an account gets one.
+  app.use('/api', demoRoutes)
 
   // Must be mounted before any requireAuth-wrapped router below: app.use
   // applies its middleware to every /api/* request regardless of whether the
