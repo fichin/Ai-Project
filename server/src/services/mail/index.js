@@ -17,10 +17,23 @@ export function getMailProvider() {
   return logProvider
 }
 
+// .invalid is reserved and can never receive mail (RFC 2606); demo accounts
+// use it on purpose. Handing such an address to Resend only earns bounces,
+// which hurt the sender's reputation for real users' emails.
+export function isUndeliverable(to) {
+  return typeof to === 'string' && /\.invalid$/i.test(to.trim())
+}
+
 // Callers don't await this (a slow provider shouldn't slow down sign-up), so
 // it must never reject: an unhandled rejection crashes the whole Node
 // process. A failure is logged instead; the user can ask for a new email.
 export function sendEmail(message, provider = getMailProvider()) {
+  // Every email in the app passes here, so this one check covers all routes.
+  // The address stays out of the log, like everywhere else.
+  if (isUndeliverable(message.to)) {
+    logger.info({ subject: message.subject }, 'email not sent: .invalid address')
+    return Promise.resolve()
+  }
   return Promise.resolve()
     .then(() => provider.send(message))
     .catch((err) => {

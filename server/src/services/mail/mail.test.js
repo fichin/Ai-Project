@@ -92,3 +92,19 @@ test('in production without Resend nothing is delivered, and the log says so', a
   assert.match(warn.mock.calls[0].arguments[1], /not sent/)
   assert.ok(!logged(warn).includes('secret-token-123'))
 })
+
+test('a .invalid address never reaches the provider, in any letter case', async (t) => {
+  const info = t.mock.method(logger, 'info')
+  for (const to of ['demo-abc@demo.invalid', 'X@DEMO.INVALID', ' someone@example.invalid ']) {
+    const provider = { name: 'fake', send: t.mock.fn(async () => {}) }
+    await sendEmail({ ...MESSAGE, to }, provider)
+    assert.equal(provider.send.mock.callCount(), 0, to)
+  }
+  assert.ok(!logged(info).includes('demo-abc@demo.invalid'), 'address leaked into the log')
+})
+
+test('a normal address still reaches the provider', async (t) => {
+  const provider = { name: 'fake', send: t.mock.fn(async () => {}) }
+  await sendEmail({ ...MESSAGE, to: 'ada@invalid-domain.example' }, provider)
+  assert.equal(provider.send.mock.callCount(), 1)
+})

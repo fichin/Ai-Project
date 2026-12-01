@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import {
   getUserByEmail,
+  getUserById,
   createUser,
   updateUserPassword,
   updateUserProfile,
@@ -32,7 +33,12 @@ import { AVATAR_IDS } from '../config/avatars.js'
 import { logActivity } from '../db/activityRepository.js'
 import { ACTIVITY_TYPES } from '../config/activity.js'
 import { MAX_NAME_LENGTH } from '../config/limits.js'
-import { SESSION_COOKIE_NAME, EMAIL_NOT_VERIFIED_CODE, EMAIL_NOT_VERIFIED_MESSAGE } from '../config/auth.js'
+import {
+  SESSION_COOKIE_NAME,
+  EMAIL_NOT_VERIFIED_CODE,
+  EMAIL_NOT_VERIFIED_MESSAGE,
+  DEMO_FORBIDDEN_MESSAGE,
+} from '../config/auth.js'
 import { setSessionCookie, toPublicUser } from '../lib/session.js'
 
 const router = Router()
@@ -54,6 +60,11 @@ router.post(
 
     if (!isValidEmail(email)) {
       return res.status(400).json({ error: 'A valid "email" is required.' })
+    }
+    // Such an account could never be verified, and @demo.invalid addresses
+    // belong to demo accounts.
+    if (/\.invalid$/.test(email)) {
+      return res.status(400).json({ error: 'Please use a real email address.' })
     }
     if (typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({ error: '"password" must be at least 8 characters.' })
@@ -207,7 +218,8 @@ router.post(
     }
 
     const user = await getUserByEmail(email.trim().toLowerCase())
-    if (user && !user.email_verified_at) {
+    // Demo accounts get no email. Same answer either way (see below).
+    if (user && !user.is_demo && !user.email_verified_at) {
       await deleteVerificationTokensForUser(user.id)
       const token = await createVerificationToken(user.id)
       sendEmail(verificationEmail(user.email, token))
@@ -231,7 +243,9 @@ router.post(
     }
 
     const user = await getUserByEmail(email.trim().toLowerCase())
-    if (user) {
+    // No reset for demo accounts, but the same generic answer as for an
+    // unknown email: a 403 here would tell anyone which addresses exist.
+    if (user && !user.is_demo) {
       await deleteResetTokensForUser(user.id)
       const token = await createResetToken(user.id)
       sendEmail(passwordResetEmail(user.email, token))
@@ -256,6 +270,12 @@ router.post(
     const userId = await consumeResetToken(token)
     if (!userId) {
       return res.status(400).json({ error: 'This reset link is invalid or has expired.' })
+    }
+    // forgot-password never creates a token for a demo account; this is the
+    // last check in case one ever exists some other way.
+    if ((await getUserById(userId))?.is_demo) {
+      await deleteResetTokensForUser(userId)
+      return res.status(403).json({ error: DEMO_FORBIDDEN_MESSAGE })
     }
 
     await updateUserPassword(userId, hashPassword(password))
