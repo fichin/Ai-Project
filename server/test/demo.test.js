@@ -110,6 +110,17 @@ test('the seeded conversations count: a demo visitor can start 2 new chats, not 
   assert.equal((await visitor.request('GET', '/conversations')).body.length, 4)
 })
 
+test('POST /conversations applies the same demo cap: 2 new conversations, not more', async () => {
+  const visitor = await demoVisitor()
+  assert.equal((await visitor.request('POST', '/conversations', {})).status, 201)
+  assert.equal((await visitor.request('POST', '/conversations', {})).status, 201)
+
+  const third = await visitor.request('POST', '/conversations', {})
+  assert.equal(third.status, 429)
+  assert.match(third.body.error, /limit on open conversations/)
+  assert.equal((await visitor.request('GET', '/conversations')).body.length, 4)
+})
+
 test('a demo visitor reaches the daily AI cap sooner than a real account', async () => {
   const visitor = await demoVisitor()
   const real = await app.signedInUser()
