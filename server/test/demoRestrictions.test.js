@@ -70,6 +70,22 @@ test('nobody can register with a .invalid address', async () => {
   assert.equal(rows[0].n, 0)
 })
 
+// Register normalizes (trim + lowercase) before saving, so the check must
+// catch every spelling that ends up as a .invalid address.
+test('the .invalid check at register catches upper case and surrounding spaces too', async () => {
+  for (const email of ['X@DEMO.INVALID', 'x@demo.invalid ', ' Mallory@Example.Invalid']) {
+    const res = await app.client().request('POST', '/auth/register', {
+      email,
+      password: 'long enough password',
+      name: 'Mallory',
+    })
+    assert.equal(res.status, 400, JSON.stringify(email))
+    assert.equal(res.body.error, 'Please use a real email address.')
+  }
+  const { rows } = await app.pool.query(`SELECT count(*)::int AS n FROM users WHERE email LIKE '%.invalid'`)
+  assert.equal(rows[0].n, 0)
+})
+
 test('a reset token for a demo account is refused with 403, and nothing changes', async () => {
   const visitor = await demoVisitor()
   const token = await createResetToken(visitor.user.id)

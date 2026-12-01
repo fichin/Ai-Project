@@ -27,7 +27,7 @@ import {
   resendVerificationPerEmailLimiter,
 } from '../middleware/rateLimiters.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
-import { sendEmail } from '../services/mail/index.js'
+import { sendEmail, isUndeliverable } from '../services/mail/index.js'
 import { verificationEmail, passwordResetEmail } from '../services/mail/templates.js'
 import { AVATAR_IDS } from '../config/avatars.js'
 import { logActivity } from '../db/activityRepository.js'
@@ -62,8 +62,9 @@ router.post(
       return res.status(400).json({ error: 'A valid "email" is required.' })
     }
     // Such an account could never be verified, and @demo.invalid addresses
-    // belong to demo accounts.
-    if (/\.invalid$/.test(email)) {
+    // belong to demo accounts. The same rule as sendEmail, so any spelling
+    // that is saved as a .invalid address (upper case, spaces) is caught.
+    if (isUndeliverable(email)) {
       return res.status(400).json({ error: 'Please use a real email address.' })
     }
     if (typeof password !== 'string' || password.length < 8) {
