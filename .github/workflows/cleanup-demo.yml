@@ -31,9 +31,11 @@ jobs:
 
       - name: Call the cleanup endpoint
         # A sleeping Render instance can take about a minute to wake up, and
-        # Vercel may answer 504 meanwhile: --retry covers both.
+        # Vercel may answer 504 meanwhile: --retry covers both. -f makes any
+        # HTTP error (a 401 from a mismatched secret) fail the run, so GitHub
+        # emails you instead of showing a green run that deleted nothing.
         run: |
-          curl -sS --retry 3 --retry-delay 15 --max-time 120 \
+          curl -fsS --retry 3 --retry-delay 15 --max-time 120 \
             -X POST \
             -H "X-Cleanup-Secret: $CLEANUP_SECRET" \
             "$BASE_URL/api/internal/cleanup-demo"
