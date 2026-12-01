@@ -29,6 +29,7 @@ const forced = {
   DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY: '3',
   // Lowered only in test/demoLimits.test.js, which runs in its own process.
   MAX_LIVE_DEMO_USERS: '100000',
+  CLEANUP_SECRET: 'test-cleanup-secret',
   TRUST_PROXY_HOPS: '0',
   FRONTEND_URL: 'http://localhost:5173',
 }

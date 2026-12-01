@@ -45,6 +45,16 @@ export async function countLiveDemoUsers(db) {
   return { count: rows[0].count, nextExpiry: rows[0].next_expiry }
 }
 
+// is_demo as well as the expiry, even though the users_demo_expiry CHECK
+// already keeps real users from having an expiry: a query that deletes
+// accounts should say on its own which accounts it may delete.
+// ON DELETE CASCADE removes everything they own (sessions, projects, agents,
+// conversations and their messages, activity, notifications, preferences).
+export async function deleteExpiredDemoUsers(db = getPostgresPool()) {
+  const { rowCount } = await db.query('DELETE FROM users WHERE is_demo AND expires_at <= now()')
+  return rowCount
+}
+
 export async function updateUserPassword(userId, passwordHash) {
   await getPostgresPool().query(
     `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2`,

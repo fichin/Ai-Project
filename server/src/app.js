@@ -5,6 +5,7 @@ import { env } from './config/env.js'
 import healthRoutes from './routes/health.routes.js'
 import authRoutes from './routes/auth.routes.js'
 import demoRoutes from './routes/demo.routes.js'
+import internalRoutes from './routes/internal.routes.js'
 import chatRoutes from './routes/chat.routes.js'
 import projectsRoutes from './routes/projects.routes.js'
 import agentsRoutes from './routes/agents.routes.js'
@@ -49,6 +50,8 @@ export function createApp({ log } = {}) {
   app.use('/api', authRoutes)
   // Public, like the auth routes: it is how a visitor without an account gets one.
   app.use('/api', demoRoutes)
+  // Protected by a shared secret instead of a user session (see the route).
+  app.use('/api', internalRoutes)
 
   // Must be mounted before any requireAuth-wrapped router below: app.use
   // applies its middleware to every /api/* request regardless of whether the

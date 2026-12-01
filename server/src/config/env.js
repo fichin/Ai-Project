@@ -131,6 +131,9 @@ export const env = {
   // Live = not expired yet. Bounds the rows and the AI quota that anonymous
   // visitors can hold at once (see routes/demo.routes.js).
   maxLiveDemoUsers: intEnv('MAX_LIVE_DEMO_USERS', 50),
+  // Shared with the hourly GitHub Action that calls POST /api/internal/cleanup-demo.
+  // Empty means the endpoint refuses everyone (see middleware/requireCleanupSecret.js).
+  cleanupSecret: (process.env.CLEANUP_SECRET || '').trim(),
   // Cost caps independent of rate limiting above: rate limits bound how
   // *fast* a user can hit the API, these bound how *much* real AI-provider
   // quota the demo spends in total — a user staying well under the rate
