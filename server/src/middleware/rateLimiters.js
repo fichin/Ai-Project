@@ -124,3 +124,15 @@ export const chatLimiter = rateLimit({
   keyGenerator: (req) => String(req.user.id),
   handler: jsonRateLimitHandler('Too many messages sent. Please slow down and try again shortly.'),
 })
+
+// Keyed by req.ip like the login limiter: the visitor has no account yet.
+// Mounted before any database work, so a flood is turned away cheaply.
+// The counts live in this process's memory: a restart (every Render deploy)
+// resets them. The 50-user cap in demo.routes.js is in Postgres and holds
+// across restarts, so it is the real ceiling.
+export const demoLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: env.rateLimits.demo.windowMs,
+  max: env.rateLimits.demo.max,
+  handler: jsonRateLimitHandler('Too many demo accounts from this network. Please try again in an hour.'),
+})

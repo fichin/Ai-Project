@@ -93,3 +93,37 @@ test('a real account is not a demo account', async () => {
   assert.equal(me.body.user.isDemo, false)
   assert.equal(me.body.user.expiresAt, null)
 })
+
+// Demo caps are pinned in helpers/env.js: 4 conversations (2 of them seeded)
+// and 3 AI replies a day, against 12 a day for a real account.
+const chat = (visitor, message, conversationId) =>
+  visitor.request('POST', '/chat', { message, ...(conversationId && { conversationId }) })
+
+test('the seeded conversations count: a demo visitor can start 2 new chats, not more', async () => {
+  const visitor = await demoVisitor()
+  assert.equal((await chat(visitor, 'first new chat')).status, 200)
+  assert.equal((await chat(visitor, 'second new chat')).status, 200)
+
+  const third = await chat(visitor, 'third new chat')
+  assert.equal(third.status, 429)
+  assert.match(third.body.error, /limit on open conversations/)
+  assert.equal((await visitor.request('GET', '/conversations')).body.length, 4)
+})
+
+test('a demo visitor reaches the daily AI cap sooner than a real account', async () => {
+  const visitor = await demoVisitor()
+  const real = await app.signedInUser()
+
+  const first = await chat(visitor, 'reply 1')
+  await chat(visitor, 'reply 2', first.body.conversationId)
+  await chat(visitor, 'reply 3', first.body.conversationId)
+  const fourth = await chat(visitor, 'reply 4', first.body.conversationId)
+  assert.equal(fourth.status, 429)
+  assert.match(fourth.body.error, /today's demo message limit/)
+
+  // Same number of messages from a real account: still well under its cap.
+  const own = await chat(real, 'reply 1')
+  for (let i = 2; i <= 4; i += 1) {
+    assert.equal((await chat(real, `reply ${i}`, own.body.conversationId)).status, 200)
+  }
+})

@@ -33,6 +33,18 @@ export async function createDemoUser(db, { email, expiresAt }) {
   return rows[0]
 }
 
+// Only accounts that haven't expired hold a slot: an expired one the hourly
+// cleanup hasn't deleted yet can't sign in any more (see getSessionUser).
+// nextExpiry: when the next slot frees up, for the Retry-After header.
+export async function countLiveDemoUsers(db) {
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS count, min(expires_at) AS next_expiry
+     FROM users
+     WHERE is_demo AND expires_at > now()`,
+  )
+  return { count: rows[0].count, nextExpiry: rows[0].next_expiry }
+}
+
 export async function updateUserPassword(userId, passwordHash) {
   await getPostgresPool().query(
     `UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2`,

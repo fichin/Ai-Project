@@ -51,6 +51,7 @@ router.post(
       conversationId: conversationIdInput ?? null,
       message,
       userId: req.user.id,
+      isDemo: req.user.is_demo,
     })
     res.json({
       conversationId,
