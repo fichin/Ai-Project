@@ -7,11 +7,9 @@ agents, with an AI assistant chat. In production the chat runs on Anthropic
 Claude.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
-Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
-
-> **The demo account is shared.** Everyone who logs in with it sees the same
-> projects, agents and chats, so don't type anything personal into it.
-> Sign up for your own account if you want private data.
+Click **Try the demo** on the login page: you get your own workspace with
+sample projects, agents and chats, no sign-up needed. It is deleted after
+24 hours, and no other visitor can see it.
 
 ![The AI assistant chat rendering a Markdown reply with a heading, bold text, a list, a link and a code block](docs/chat-desktop.png)
 
@@ -22,7 +20,9 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
 > The live demo has usage limits (open conversations, replies per
 > conversation, AI messages per user per day, and a global daily cap) to
 > bound the cost of the paid AI key; a message appears in the chat when a
-> limit is hit.
+> limit is hit. Demo accounts have stricter ones: 4 conversations (the 2
+> sample ones count), 10 AI replies a day, 5 new demos per network per hour,
+> and at most 50 demo accounts at once.
 
 ## Features
 
@@ -41,12 +41,19 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
 - **Screen reader support in the chat**: the message list is a polite live
   region (`role="log"`), so new replies are read out, and the typing
   indicator is announced as a status.
+- **A private sandbox per demo visitor**: "Try the demo" creates a temporary
+  account with seeded sample data in one transaction, signs the visitor in
+  and shows a countdown banner. Demo accounts can't reset a password and are
+  never emailed (`.invalid` addresses). An hourly GitHub Action deletes
+  expired ones through a secret-protected endpoint; the 50-account cap uses a
+  Postgres advisory lock so simultaneous visitors can't push past it.
 - **Rate limiting and usage caps**: IP- and email-keyed limiters on
   login, signup and password reset, a per-user limiter on chat, plus
   per-user and global AI usage caps (see [Security](#security)).
 - **Monitoring**: a daily GitHub Actions check of the live demo opens an
   `outage` issue when the backend or database is down, with a
-  [runbook](docs/runbook.md) for what to do.
+  [runbook](docs/runbook.md) for what to do. An hourly workflow cleans up
+  expired demo accounts and fails loudly if the endpoint refuses it.
 - **Logs and error tracking**: structured JSON logs (pino) with one line per
   request and a request id on every line, returned as `X-Request-Id`.
   Passwords, tokens, cookies and keys are redacted, and emails are never
@@ -60,8 +67,8 @@ Demo login: `demo@example.com` / `Demo1234!` (pre-verified, no signup needed)
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 215 frontend tests (Vitest + React Testing Library) and
-  171 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 241 frontend tests (Vitest + React Testing Library) and
+  225 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -139,7 +146,11 @@ inline; the essentials:
 | `LOG_LEVEL` | Optional: `debug`, `info` (default), `warn`, … |
 | `SENTRY_DSN` | Optional: turns on error tracking; off when empty |
 | `TRUST_PROXY_HOPS` | Reverse-proxy hop count used to resolve the real client IP for rate limiting — see Security below |
-| `DEMO_EMAIL` | The public demo account's email, exempted from the per-email login rate limit |
+| `CLEANUP_SECRET` | Shared with the hourly cleanup workflow (`X-Cleanup-Secret`); empty means the endpoint refuses everyone |
+| `MAX_LIVE_DEMO_USERS` | Demo accounts allowed at once (default 50) |
+| `DEMO_RATE_LIMIT_MAX` / `_WINDOW_MINUTES` | New demo accounts per IP per window (default 5 per 60 min) |
+| `DEMO_MAX_CONVERSATIONS_PER_USER` / `DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY` | Demo account caps (default 4 and 10) |
+| `DEMO_EMAIL` | Temporary: the old shared demo account, exempted from the per-email login limit until it is deleted |
 
 ## Testing
 
@@ -147,8 +158,10 @@ inline; the essentials:
 npm test
 ```
 
-215 tests (Vitest + React Testing Library) covering hooks, contexts, pages,
-and components, including Markdown sanitizing and the chat's live regions.
+241 tests (Vitest + React Testing Library) covering hooks, contexts, pages,
+and components, including Markdown sanitizing, the chat's live regions,
+the "Try the demo" button (including a double click) and the demo banner's
+countdown.
 
 Backend tests use Node's built-in test runner:
 
@@ -156,7 +169,7 @@ Backend tests use Node's built-in test runner:
 cd server && npm test
 ```
 
-171 tests. Unit tests cover the rate limiters (login/email throttling,
+225 tests. Unit tests cover the rate limiters (login/email throttling,
 IP-spoofing resistance, the demo-account exemption), the chat service, the
 AI providers, the development-database guard, log redaction and request
 ids, what is (and isn't) sent to Sentry, and the database: the
@@ -166,7 +179,9 @@ every changed repository query.
 Integration tests (`server/test/`) run the real API over HTTP on a fresh,
 migrated database per file: sign-up, verification, login, logout and
 password reset; that one user can never read or change another user's
-data; the chat cost caps; and that the migrated schema matches the
+data; the chat cost caps; the demo sandbox (isolation between visitors, the
+per-IP limit, the 50-account cap under concurrent requests, the stricter
+caps, the cleanup and its secret, no emails to demo accounts); and that the migrated schema matches the
 migrations exactly. Locally they use [PGlite](https://pglite.dev/) (real
 Postgres in memory, no server needed); in CI, Postgres 17. Details in
 [docs/local-development.md](docs/local-development.md).
@@ -187,6 +202,11 @@ A separate scheduled workflow (`.github/workflows/keepalive.yml`) checks the
 live demo daily. It tells "backend down" apart from "database down", opens a
 GitHub issue labelled `outage` when the check fails and closes it on recovery.
 What to do when it fires is in [docs/runbook.md](docs/runbook.md).
+
+Another (`.github/workflows/cleanup-demo.yml`) runs every hour and deletes
+expired demo accounts by calling `POST /api/internal/cleanup-demo` with the
+`CLEANUP_SECRET` header. It uses `curl --fail`, so a refused call turns the
+run red instead of passing silently.
 
 ## Security
 

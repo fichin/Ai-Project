@@ -31,6 +31,12 @@ which saves it to disk cleanly.
 - It listens on `127.0.0.1` only and has no password, so nothing else on the
   network can reach it.
 - `DEV_DB_PORT` and `DEV_DB_DIR` change the port and folder.
+- A database that is already running does **not** pick up a migration you
+  just pulled. An error like `column "expires_at" does not exist` means:
+  stop it with Ctrl+C and start it again.
+- "Try the demo" works locally too: each click creates a demo account with
+  sample data in this database (deleted only by the cleanup endpoint, see
+  [the runbook](runbook.md#demo-sandbox)).
 - To start from empty, stop it and delete `server/data/dev-db/`.
 - PGlite is Postgres 19; Supabase runs 17. CI tests on 17 (see below).
 
