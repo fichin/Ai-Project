@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './useAuth'
-import { fetchCurrentUser, loginRequest, startDemoRequest } from '../components/auth/authApi'
+import { fetchCurrentUser, loginRequest, logoutRequest, startDemoRequest } from '../components/auth/authApi'
 
 vi.mock('../components/auth/authApi')
 
@@ -122,6 +122,45 @@ describe('AuthProvider — session restore retry on 401', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     expect(fetchCurrentUser).toHaveBeenCalledTimes(1)
+    expect(result.current.user).toBeNull()
+  })
+})
+
+describe('AuthProvider — logout', () => {
+  beforeEach(() => {
+    fetchCurrentUser.mockResolvedValue({ user: { id: 1, name: 'Ada' } })
+  })
+
+  afterEach(() => {
+    logoutRequest.mockReset()
+  })
+
+  async function signedIn() {
+    const hook = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    await waitFor(() => expect(hook.result.current.user).toEqual({ id: 1, name: 'Ada' }))
+    return hook
+  }
+
+  it('signs the user out after the server confirms', async () => {
+    logoutRequest.mockResolvedValue(null)
+    const { result } = await signedIn()
+
+    await act(async () => {
+      await result.current.logout()
+    })
+
+    expect(logoutRequest).toHaveBeenCalledTimes(1)
+    expect(result.current.user).toBeNull()
+  })
+
+  it('still signs the user out locally when the server call fails, and does not reject', async () => {
+    logoutRequest.mockRejectedValue(new Error("Couldn't reach the server."))
+    const { result } = await signedIn()
+
+    await act(async () => {
+      await expect(result.current.logout()).resolves.toBeUndefined()
+    })
+
     expect(result.current.user).toBeNull()
   })
 })

@@ -76,9 +76,19 @@ export function AuthProvider({ children }) {
     return registerRequest(email, password, name)
   }, [])
 
+  // Always signs out here, even if the server call fails (offline, 500):
+  // callers navigate right after `await logout()`, so a rejection would
+  // leave them stuck on the page. The trade-off: if the request really
+  // failed, the session cookie may still be valid, and a reload could sign
+  // the user back in. Signing out locally is still the honest result.
   const logout = useCallback(async () => {
-    await logoutRequest()
-    setUser(null)
+    try {
+      await logoutRequest()
+    } catch {
+      // Nothing to show: the user asked to leave, and locally they have.
+    } finally {
+      setUser(null)
+    }
   }, [])
 
   // Single place that writes profile changes back into the shared session
