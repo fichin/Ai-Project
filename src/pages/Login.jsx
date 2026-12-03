@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import PasswordInput from '../components/PasswordInput'
@@ -7,10 +7,11 @@ import { useAuth } from '../context/useAuth'
 import { usePreferences } from '../context/usePreferences'
 import { fetchPreferences } from '../components/preferences/preferencesApi'
 import { useSubmitState } from '../hooks/useSubmitState'
+import { formatRetryAfter } from '../lib/formatDuration'
 import './Auth.css'
 
 function Login() {
-  const { user, isLoading, login } = useAuth()
+  const { user, isLoading, login, startDemo } = useAuth()
   const { preferences } = usePreferences()
   const navigate = useNavigate()
   const location = useLocation()
@@ -18,6 +19,11 @@ function Login() {
   const [password, setPassword] = useState('')
   const { error, setError, isSubmitting, submit } = useSubmitState()
   const [unverifiedEmail, setUnverifiedEmail] = useState(null)
+  const [isStartingDemo, setIsStartingDemo] = useState(false)
+  // A disabled button only blocks clicks after React has re-rendered; this
+  // ref blocks a second call straight away, so one visitor can't end up
+  // with two demo accounts (each one takes one of the 50 places).
+  const demoInFlight = useRef(false)
 
   const destination = location.state?.from ?? preferences?.defaultLandingPage ?? '/dashboard'
 
@@ -54,6 +60,31 @@ function Login() {
       },
     )
   }
+
+  async function handleTryDemo() {
+    if (demoInFlight.current) return
+    demoInFlight.current = true
+    setIsStartingDemo(true)
+    setError(null)
+    try {
+      await startDemo()
+      // A brand-new demo account has default preferences, so no saved
+      // landing page to look up.
+      navigate(location.state?.from ?? '/dashboard', { replace: true })
+    } catch (err) {
+      if (err.status === 503) {
+        setError(`The demo is full right now. Please try again ${formatRetryAfter(err.retryAfter)}.`)
+      } else {
+        // 429 and anything else: the server's own message is the clearest.
+        setError(err.message)
+      }
+    } finally {
+      demoInFlight.current = false
+      setIsStartingDemo(false)
+    }
+  }
+
+  const isBusy = isSubmitting || isStartingDemo
 
   if (unverifiedEmail) {
     return (
@@ -106,7 +137,7 @@ function Login() {
               autoComplete="current-password"
             />
           </label>
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
+          <Button type="submit" variant="primary" disabled={isBusy}>
             {isSubmitting ? 'Logging in...' : 'Log in'}
           </Button>
         </form>
@@ -115,9 +146,13 @@ function Login() {
           Don&apos;t have an account? <Link to="/register" state={location.state}>Sign up</Link>
         </p>
 
-        <p className="auth-demo-note">
-          Demo login: <code>demo@example.com</code> / <code>Demo1234!</code>
-        </p>
+        <div className="auth-divider">or</div>
+        <div className="auth-demo">
+          <Button type="button" variant="secondary" onClick={handleTryDemo} disabled={isBusy}>
+            {isStartingDemo ? 'Creating your demo...' : 'Try the demo'}
+          </Button>
+          <p className="auth-demo-hint">Your own workspace with sample data, deleted after 24&nbsp;hours.</p>
+        </div>
       </div>
     </div>
   )

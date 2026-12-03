@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './useAuth'
-import { fetchCurrentUser, loginRequest } from '../components/auth/authApi'
+import { fetchCurrentUser, loginRequest, startDemoRequest } from '../components/auth/authApi'
 
 vi.mock('../components/auth/authApi')
 
@@ -48,6 +48,29 @@ describe('AuthProvider — memoized context value', () => {
 
     expect(result.current).not.toBe(before)
     expect(result.current.user).toEqual({ id: 1, name: 'Ada' })
+  })
+})
+
+describe('AuthProvider — startDemo', () => {
+  beforeEach(() => {
+    fetchCurrentUser.mockResolvedValue({ user: null })
+  })
+
+  it('signs the visitor in as the demo user the server returns', async () => {
+    const demoUser = { id: 9, name: 'Demo visitor', isDemo: true, expiresAt: '2026-12-04T20:00:00.000Z' }
+    startDemoRequest.mockResolvedValue({ user: demoUser })
+
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const { startDemo } = result.current
+
+    await act(async () => {
+      await result.current.startDemo()
+    })
+
+    expect(startDemoRequest).toHaveBeenCalledTimes(1)
+    expect(result.current.user).toEqual(demoUser)
+    expect(result.current.startDemo).toBe(startDemo)
   })
 })
 

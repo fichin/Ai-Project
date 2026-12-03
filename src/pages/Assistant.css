@@ -79,6 +79,39 @@
   overflow-y: auto;
 }
 
+.chat-limit-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 20px 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--status-danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  font-size: 13px;
+}
+
+.chat-limit-notice p {
+  margin: 0;
+}
+
+.chat-limit-notice-dismiss {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chat-limit-notice-dismiss:hover {
+  color: var(--text-primary);
+}
+
 .chat-status-message {
   display: flex;
   flex: 1;

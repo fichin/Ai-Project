@@ -1,0 +1,44 @@
+/* Only theme variables, so light and dark mode both just work. */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.demo-banner-text {
+  margin: 0;
+  text-align: center;
+}
+
+.demo-banner-text strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.demo-banner-action {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-current);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo-banner-action:hover {
+  text-decoration: underline;
+}
+
+.demo-banner-action:focus-visible {
+  outline: 2px solid var(--accent-current);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

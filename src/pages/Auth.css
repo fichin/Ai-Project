@@ -104,19 +104,33 @@
   text-decoration: underline;
 }
 
-.auth-demo-note {
-  margin: 12px 0 0;
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.auth-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-demo-hint {
+  margin: 0;
   color: var(--text-tertiary);
   font-size: 12px;
   text-align: center;
-}
-
-.auth-demo-note code {
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: var(--bg-elevated-hover);
-  color: var(--text-secondary);
-  font-size: 11px;
 }
 
 .auth-label-row {

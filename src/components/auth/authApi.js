@@ -67,3 +67,8 @@ export function resetPasswordRequest(token, password) {
 export function fetchDevOutbox(email) {
   return apiRequest(`/api/dev/outbox?to=${encodeURIComponent(email)}`)
 }
+
+// Creates a fresh demo account with sample data and signs the visitor in.
+export function startDemoRequest() {
+  return apiRequest('/api/demo', { method: 'POST' })
+}

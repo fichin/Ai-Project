@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import AppSidebar from './AppSidebar'
+import DemoBanner from './DemoBanner'
 import CommandPalette from '../command/CommandPalette'
 import ActivityDrawer from '../activity/ActivityDrawer'
 import NotificationsBell from '../notifications/NotificationsBell'
@@ -62,6 +63,7 @@ function AppShell() {
       {isSidebarOpen && <div className="app-shell-overlay" onClick={() => setIsSidebarOpen(false)} />}
 
       <div className="app-main">
+        <DemoBanner />
         <header className="app-topbar">
           <button
             className="app-topbar-toggle"
