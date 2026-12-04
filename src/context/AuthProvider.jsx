@@ -6,6 +6,7 @@ import {
   registerRequest,
   logoutRequest,
   updateProfileRequest,
+  startDemoRequest,
 } from '../components/auth/authApi'
 
 // A 401 here specifically can be a transient race rather than a genuinely
@@ -62,15 +63,32 @@ export function AuthProvider({ children }) {
     setUser(data.user)
   }, [])
 
+  // "Try the demo": the server creates the account and sets the session
+  // cookie, so from here on it is the same as a login.
+  const startDemo = useCallback(async () => {
+    const data = await startDemoRequest()
+    setUser(data.user)
+  }, [])
+
   const register = useCallback(async (email, password, name) => {
     // No session is created here — the account needs email verification
     // before it can be used, so there's no `user` to store yet.
     return registerRequest(email, password, name)
   }, [])
 
+  // Always signs out here, even if the server call fails (offline, 500):
+  // callers navigate right after `await logout()`, so a rejection would
+  // leave them stuck on the page. The trade-off: if the request really
+  // failed, the session cookie may still be valid, and a reload could sign
+  // the user back in. Signing out locally is still the honest result.
   const logout = useCallback(async () => {
-    await logoutRequest()
-    setUser(null)
+    try {
+      await logoutRequest()
+    } catch {
+      // Nothing to show: the user asked to leave, and locally they have.
+    } finally {
+      setUser(null)
+    }
   }, [])
 
   // Single place that writes profile changes back into the shared session
@@ -83,8 +101,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, isLoading, login, register, logout, updateProfile }),
-    [user, isLoading, login, register, logout, updateProfile],
+    () => ({ user, isLoading, login, startDemo, register, logout, updateProfile }),
+    [user, isLoading, login, startDemo, register, logout, updateProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

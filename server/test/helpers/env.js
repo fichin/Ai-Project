@@ -23,6 +23,13 @@ const forced = {
   MAX_CONVERSATIONS_PER_USER: '2',
   MAX_AI_MESSAGES_PER_USER_PER_DAY: '12',
   MAX_AI_CALLS_PER_DAY: '100000',
+  // Demo accounts: 4 conversations like production (2 seeded + 2 new), and a
+  // daily cap well below the real users' 12, so a test can tell them apart.
+  DEMO_MAX_CONVERSATIONS_PER_USER: '4',
+  DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY: '3',
+  // Lowered only in test/demoLimits.test.js, which runs in its own process.
+  MAX_LIVE_DEMO_USERS: '100000',
+  CLEANUP_SECRET: 'test-cleanup-secret',
   TRUST_PROXY_HOPS: '0',
   FRONTEND_URL: 'http://localhost:5173',
 }
@@ -30,7 +37,7 @@ const forced = {
 // Rate limits are tested on their own (rateLimiters.test.js); here they would
 // only make tests depend on how many requests earlier tests sent.
 const RATE_LIMITS = ['LOGIN', 'LOGIN_PER_EMAIL', 'REGISTER', 'FORGOT_PASSWORD', 'FORGOT_PASSWORD_PER_EMAIL',
-  'RESEND_VERIFICATION', 'RESEND_VERIFICATION_PER_EMAIL', 'CHAT']
+  'RESEND_VERIFICATION', 'RESEND_VERIFICATION_PER_EMAIL', 'CHAT', 'DEMO']
 for (const name of RATE_LIMITS) forced[`${name}_RATE_LIMIT_MAX`] = '100000'
 
 Object.assign(process.env, forced)

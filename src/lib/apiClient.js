@@ -61,6 +61,12 @@ export async function apiRequest(path, options) {
       Object.assign(error, data)
     }
     error.status = response.status
+    // Seconds to wait before trying again, when the server says (for example
+    // a 503 "the demo is full"). Only the number-of-seconds form is used.
+    const retryAfter = Number(response.headers?.get?.('Retry-After'))
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
+      error.retryAfter = retryAfter
+    }
     throw error
   }
 

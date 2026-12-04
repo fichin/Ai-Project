@@ -464,3 +464,47 @@ describe('Assistant — footer note', () => {
     expect(screen.queryByText(/Responses are simulated/)).not.toBeInTheDocument()
   })
 })
+
+describe('Assistant — demo caps', () => {
+  beforeEach(() => {
+    resetAllMocks()
+    useAuth.mockReturnValue({ user: { name: 'Demo visitor', avatarId: null, isDemo: true } })
+    fetchConversations.mockResolvedValue([conversation])
+  })
+
+  it('a conversation cap on "New chat" shows the server message as a notice, with no Retry, and keeps the chat', async () => {
+    fetchConversationMessages.mockResolvedValue([userMsg])
+    renderAssistant()
+    await waitFor(() => expect(screen.getByText('Hello')).toBeInTheDocument())
+
+    const capMessage = "You've reached this demo's limit on open conversations. Delete one to start a new chat."
+    createConversationRequest.mockRejectedValueOnce(Object.assign(new Error(capMessage), { status: 429 }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open conversation list' }))
+    fireEvent.click(screen.getByRole('button', { name: /New chat/ }))
+
+    const notice = await screen.findByRole('alert')
+    expect(notice).toHaveTextContent(capMessage)
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.getByText('Hello')).toBeInTheDocument()
+
+    fireEvent.click(within(notice).getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('the daily reply cap shows the server message in the chat, not a generic error', async () => {
+    fetchConversationMessages.mockResolvedValue([])
+    renderAssistant()
+    await waitFor(() =>
+      expect(fetchConversationMessages).toHaveBeenCalledWith(conversation.id, expect.anything()),
+    )
+    await waitFor(() => expect(screen.getByText('How can I help you today?')).toBeInTheDocument())
+
+    const capMessage = "You've reached today's demo message limit. Please try again tomorrow."
+    sendChatMessage.mockRejectedValueOnce(Object.assign(new Error(capMessage), { status: 429 }))
+
+    fireEvent.click(screen.getByRole('button', { name: /Debug an error in my code/ }))
+
+    expect(await screen.findByText(capMessage)).toBeInTheDocument()
+  })
+})

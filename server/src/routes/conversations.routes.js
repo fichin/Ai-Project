@@ -54,7 +54,8 @@ router.post(
     }
 
     const userId = req.user.id
-    await assertUnderConversationLimit(userId)
+    // Same cap as a new chat in POST /chat, demo accounts included.
+    await assertUnderConversationLimit(userId, { isDemo: req.user.is_demo })
     const trimmedTitle = typeof title === 'string' && title.trim().length > 0 ? title.trim() : null
     const conversation = await createConversation(userId, trimmedTitle)
     res.status(201).json(toConversationDto(conversation))

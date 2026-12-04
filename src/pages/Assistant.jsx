@@ -34,6 +34,9 @@ function Assistant() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   // Kept apart from the query's error so Retry can clear it, but shown in the same slot.
   const [createConversationError, setCreateConversationError] = useState(null)
+  // A cap (429, e.g. a demo account's 4 conversations) is not a failure that
+  // Retry can fix, so it gets its own small notice and the chat stays visible.
+  const [limitNotice, setLimitNotice] = useState(null)
   const messagesEndRef = useRef(null)
   // Auto-select only after the first successful load, so later list changes
   // don't yank the user to another chat, and a Retry after a failure still gets to.
@@ -186,9 +189,15 @@ function Assistant() {
       const conversation = await createConversationMutation.mutateAsync()
       setActiveId(conversation.id)
       setCreateConversationError(null)
+      setLimitNotice(null)
       setIsSidebarOpen(false)
     } catch (error) {
-      setCreateConversationError(error.message)
+      if (error.status === 429) {
+        setLimitNotice(error.message)
+        setIsSidebarOpen(false)
+      } else {
+        setCreateConversationError(error.message)
+      }
     }
   }
 
@@ -276,6 +285,15 @@ function Assistant() {
             ))}
             {isTyping && <TypingIndicator />}
             <div ref={messagesEndRef} />
+          </div>
+        )}
+
+        {limitNotice && (
+          <div className="chat-limit-notice" role="alert">
+            <p>{limitNotice}</p>
+            <button type="button" className="chat-limit-notice-dismiss" onClick={() => setLimitNotice(null)}>
+              Dismiss
+            </button>
           </div>
         )}
 

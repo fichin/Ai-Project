@@ -6,6 +6,7 @@ opens a GitHub issue labelled `outage`, or comments on the one already open.
 The first green run after that closes the issue.
 
 Changing the database schema has its own guide: [database-migrations.md](database-migrations.md).
+Problems with "Try the demo" or the hourly cleanup: see [Demo sandbox](#demo-sandbox).
 
 ## First check (1 minute)
 
@@ -92,11 +93,72 @@ exist in production (`app.js` mounts dev routes only outside production;
 **Need more detail?** Set `LOG_LEVEL=debug` on Render for a while (this also
 shows the health checks), then remove it again.
 
+## Demo sandbox
+
+"Try the demo" (`POST /api/demo`) gives each visitor a private account with
+sample data that expires after 24 hours. The hourly
+[cleanup workflow](../.github/workflows/cleanup-demo.yml) deletes expired
+accounts by calling `POST /api/internal/cleanup-demo` with the
+`X-Cleanup-Secret` header.
+
+**"Clean up demo accounts" run is red.** Open the run log:
+
+- `The CLEANUP_SECRET Actions secret is not set`: add it under GitHub →
+  Settings → Secrets and variables → Actions.
+- `curl: (22) ... 401`: the secret in GitHub differs from `CLEANUP_SECRET` on
+  Render (or Render has none). Set the same value in both, then run the
+  workflow by hand (Actions → Clean up demo accounts → **Run workflow**).
+- `curl: (22) ... 5xx` or a timeout: the backend or database is down; start at
+  [First check](#first-check-1-minute). A 5xx is also in Sentry.
+
+Expired accounts can't sign in even before they are deleted, so a red run
+costs only database space until it is fixed.
+
+**Visitors see "The demo is full right now".** 50 demo accounts are live at
+once (`MAX_LIVE_DEMO_USERS`). Check in the Supabase SQL editor (read only):
+
+```sql
+SELECT count(*) AS live, min(expires_at) AS next_slot_frees_at
+FROM users
+WHERE is_demo AND expires_at > now();
+```
+
+If `live` is far below 50, the cap isn't the cause; look in the logs for the
+`POST /api/demo` requests. If it really is full, wait for `next_slot_frees_at`
+or raise `MAX_LIVE_DEMO_USERS` on Render for a while.
+
+**Visitors see "Too many demo accounts from this network".** 5 per IP per hour
+(`DEMO_RATE_LIMIT_MAX`). The counts live in memory, so a Render restart (every
+deploy) resets them; a later PR keeps them in Redis.
+
+### Checklist for deploying the demo sandbox (PR 8)
+
+Before merging:
+
+1. Generate a secret:
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+2. Set it as `CLEANUP_SECRET` on **Render** (the API service → Environment)
+   and in **GitHub** → Settings → Secrets and variables → Actions. GitHub runs
+   the cleanup from `main` every hour as soon as it is merged, so a missing
+   secret means a red run every hour.
+
+After merging:
+
+1. Wait until **both** Vercel and Render show the new deploy: the button
+   calls `POST /api/demo`, which is a 404 until Render runs the new backend.
+2. On the live site, click **Try the demo** once: you should land on the
+   dashboard with sample data and the countdown banner.
+3. Actions → Clean up demo accounts → **Run workflow**; the log should end
+   with `{"deleted":0}` (or a higher number).
+
+Later, in a separate PR: delete the old shared `demo@example.com` account and
+everything it owns, and remove `DEMO_EMAIL`.
+
 ## After the fix
 
 1. Confirm that both URLs from the first check return ok.
 2. Actions → Keepalive → **Run workflow**. The green run closes the outage issue.
-3. Log in with the demo account to confirm the app works end to end.
+3. Click **Try the demo** on the login page to confirm the app works end to end.
 
 ## Incident log
 

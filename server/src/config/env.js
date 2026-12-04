@@ -121,7 +121,19 @@ export const env = {
       windowMs: minutes(intEnv('CHAT_RATE_LIMIT_WINDOW_MINUTES', 1)),
       max: intEnv('CHAT_RATE_LIMIT_MAX', 20),
     },
+    // Every POST /demo creates a user and about 30 rows of sample data, so
+    // one script must not be able to fill the 50 demo slots on its own.
+    demo: {
+      windowMs: minutes(intEnv('DEMO_RATE_LIMIT_WINDOW_MINUTES', 60)),
+      max: intEnv('DEMO_RATE_LIMIT_MAX', 5),
+    },
   },
+  // Live = not expired yet. Bounds the rows and the AI quota that anonymous
+  // visitors can hold at once (see routes/demo.routes.js).
+  maxLiveDemoUsers: intEnv('MAX_LIVE_DEMO_USERS', 50),
+  // Shared with the hourly GitHub Action that calls POST /api/internal/cleanup-demo.
+  // Empty means the endpoint refuses everyone (see middleware/requireCleanupSecret.js).
+  cleanupSecret: (process.env.CLEANUP_SECRET || '').trim(),
   // Cost caps independent of rate limiting above: rate limits bound how
   // *fast* a user can hit the API, these bound how *much* real AI-provider
   // quota the demo spends in total — a user staying well under the rate
@@ -133,5 +145,12 @@ export const env = {
     // Global kill switch, because a burst of new signups could get past the
     // per-user caps and run up a day's AI bill.
     maxAiCallsPerDay: intEnv('MAX_AI_CALLS_PER_DAY', 300),
+    // Anyone can get a demo account in one click, so it gets less than an
+    // account someone registered for. The 2 seeded conversations count
+    // toward the 4, leaving room for 2 new chats.
+    demo: {
+      maxConversationsPerUser: intEnv('DEMO_MAX_CONVERSATIONS_PER_USER', 4),
+      maxAiMessagesPerUserPerDay: intEnv('DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY', 10),
+    },
   },
 }

@@ -1,0 +1,284 @@
+// Sample data for a new demo visitor: what a few weeks of real use looks like.
+// Later PRs add their own data here (applications in PR 9, a CV in PR 11,
+// an analysis in PR 12).
+//
+// Times are "days and hours before the seed runs", so the data always looks
+// recent. Every message is more than a day old on purpose: the AI caps count
+// assistant replies from the last 24 hours (per user AND for the whole site),
+// so recent seeded replies would use up real quota.
+
+const PROJECTS = [
+  {
+    name: 'Portfolio site redesign',
+    description: 'Rebuild my personal site in React, with a case-study page for each project.',
+    status: 'active',
+    at: [13, 2],
+  },
+  {
+    name: 'Accessibility audit of the old site',
+    description: 'Keyboard navigation, colour contrast and screen-reader labels. Found 14 issues, all fixed.',
+    status: 'completed',
+    at: [12, 6],
+  },
+  {
+    name: 'Frontend job search: spring 2027',
+    description: 'Target companies, CV versions and a goal of five applications a week.',
+    status: 'planning',
+    at: [11, 3],
+  },
+  {
+    name: 'Weather dashboard (course project)',
+    description: 'An old practice project, kept for reference.',
+    status: 'archived',
+    at: [13, 8],
+  },
+]
+
+// project: the name of one of the projects above, or null.
+const AGENTS = [
+  {
+    name: 'Copy editor',
+    description: 'Tightens the text on portfolio pages and keeps the tone consistent.',
+    status: 'active',
+    project: 'Portfolio site redesign',
+    at: [12, 1],
+  },
+  {
+    name: 'CV reviewer',
+    description: 'Compares my CV with a job ad and lists the skills it is missing.',
+    status: 'active',
+    project: 'Frontend job search: spring 2027',
+    at: [10, 4],
+  },
+  {
+    name: 'Cover letter drafter',
+    description: 'Writes a first draft from the job ad and my CV, for me to rewrite.',
+    status: 'draft',
+    project: 'Frontend job search: spring 2027',
+    at: [9, 2],
+  },
+  {
+    name: 'Interview coach',
+    description: 'Asks practice questions for frontend interviews and reviews my answers.',
+    status: 'paused',
+    project: 'Frontend job search: spring 2027',
+    at: [8, 5],
+    pausedAt: [3, 2],
+  },
+  {
+    name: 'Release notes writer',
+    description: 'Turns a list of merged pull requests into short release notes.',
+    status: 'draft',
+    project: null,
+    at: [6, 3],
+  },
+]
+
+const CONVERSATIONS = [
+  {
+    title: 'Tailoring my CV for a frontend role',
+    turns: [
+      {
+        at: [9, 4],
+        user: 'I am applying for a junior frontend role that asks for React, TypeScript and testing. What should my CV lead with?',
+        assistant: `Lead with the evidence for the three things they asked for, in their order:
+
+1. **React**: your biggest React project, one line on what it does and one on what you built yourself.
+2. **TypeScript**: if a project uses it, say so in the project line instead of only listing it under skills.
+3. **Testing**: a number beats an adjective. "215 component tests in CI" says more than "experienced with testing".
+
+Keep the summary at the top to two lines, and cut anything that doesn't support one of those three.`,
+      },
+      {
+        at: [7, 1],
+        user: 'Can you show me a stronger bullet for my chat app project?',
+        assistant: `Here is a before and after:
+
+| | Bullet |
+|---|---|
+| Before | Built a chat app with React and Node. |
+| After | Built an AI chat app (React, Express, Postgres) with safe Markdown rendering, rate limiting and 380 automated tests running in CI. |
+
+The second one names the stack, shows judgement (security, testing) and gives a number someone can ask you about in the interview.`,
+      },
+      {
+        at: [5, 6],
+        user: 'And what should go under skills?',
+        assistant: `Group them, so a recruiter can scan the list in five seconds:
+
+- **Languages:** JavaScript, TypeScript, HTML, CSS
+- **Frameworks:** React, React Router, TanStack Query, Express
+- **Testing:** Vitest, React Testing Library, node:test
+- **Tools:** Git, GitHub Actions, Vite, Postgres
+
+Only list what you could answer two questions about.`,
+      },
+    ],
+  },
+  {
+    title: 'Debouncing a search input in React',
+    turns: [
+      {
+        at: [4, 3],
+        user: 'My search box sends a request on every keystroke. How do I fix that?',
+        assistant: `Debounce the value: wait until the user stops typing for a moment, then search once.
+
+\`\`\`jsx
+function useDebouncedValue(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+  return debounced
+}
+\`\`\`
+
+Use \`useDebouncedValue(query)\` as the input to your fetch, not \`query\` itself.`,
+      },
+      {
+        at: [3, 5],
+        user: 'Why does the effect return clearTimeout?',
+        assistant: `Every keystroke runs the effect again. The cleanup cancels the timer from the *previous* keystroke, so only the last timer survives and fires. Without it, each keystroke would still search, just 300 ms late.`,
+      },
+      {
+        at: [2, 2],
+        user: 'How would I test it?',
+        assistant: `With fake timers, so the test doesn't really wait:
+
+\`\`\`jsx
+vi.useFakeTimers()
+const { result, rerender } = renderHook(({ value }) => useDebouncedValue(value), {
+  initialProps: { value: 'r' },
+})
+rerender({ value: 're' })
+rerender({ value: 'rea' })
+act(() => vi.advanceTimersByTime(300))
+expect(result.current).toBe('rea')
+\`\`\``,
+      },
+    ],
+  },
+]
+
+const HOUR = 60 * 60 * 1000
+
+function ago(now, [days, hours]) {
+  return new Date(now.getTime() - (days * 24 + hours) * HOUR)
+}
+
+// One INSERT per table however many rows: the rows go in as one array per
+// column, and unnest() turns them back into rows. A loop with one INSERT per
+// row would cost a database round trip each. Table and column names come
+// from this file, never from user input.
+async function insertMany(client, table, columns, rows, returning) {
+  const names = Object.keys(columns)
+  const arrays = names.map((name, i) => `$${i + 1}::${columns[name]}[]`)
+  const sql =
+    `INSERT INTO ${table} (${names.join(', ')}) SELECT * FROM unnest(${arrays.join(', ')})` +
+    (returning ? ` RETURNING ${returning}` : '')
+  const result = await client.query(
+    sql,
+    names.map((name) => rows.map((row) => row[name])),
+  )
+  return result.rows
+}
+
+// Runs on the caller's client, inside the caller's transaction: the demo
+// user and their data are created together or not at all.
+export async function seedDemoUser(client, userId, now = new Date()) {
+  const projects = await insertMany(
+    client,
+    'projects',
+    { user_id: 'int', name: 'text', description: 'text', status: 'text', created_at: 'timestamptz', updated_at: 'timestamptz' },
+    PROJECTS.map((p) => ({ ...p, user_id: userId, created_at: ago(now, p.at), updated_at: ago(now, p.at) })),
+    'id, name',
+  )
+  // RETURNING order isn't guaranteed for a multi-row insert, so match by name.
+  const projectId = new Map(projects.map((p) => [p.name, p.id]))
+
+  const agents = await insertMany(
+    client,
+    'agents',
+    {
+      user_id: 'int',
+      project_id: 'int',
+      name: 'text',
+      description: 'text',
+      status: 'text',
+      created_at: 'timestamptz',
+      updated_at: 'timestamptz',
+    },
+    AGENTS.map((a) => ({
+      ...a,
+      user_id: userId,
+      project_id: a.project ? projectId.get(a.project) : null,
+      created_at: ago(now, a.at),
+      updated_at: ago(now, a.pausedAt ?? a.at),
+    })),
+    'id, name',
+  )
+  const agentId = new Map(agents.map((a) => [a.name, a.id]))
+
+  const conversations = await insertMany(
+    client,
+    'conversations',
+    { user_id: 'int', title: 'text', created_at: 'timestamptz', updated_at: 'timestamptz' },
+    CONVERSATIONS.map((c) => ({
+      user_id: userId,
+      title: c.title,
+      created_at: ago(now, c.turns[0].at),
+      // A minute after the last turn's question: when its reply arrived.
+      updated_at: new Date(ago(now, c.turns.at(-1).at).getTime() + 60_000),
+    })),
+    'id, title',
+  )
+  const conversationId = new Map(conversations.map((c) => [c.title, c.id]))
+
+  const messages = CONVERSATIONS.flatMap((c) =>
+    c.turns.flatMap((turn) => {
+      const asked = ago(now, turn.at)
+      return [
+        { conversation_id: conversationId.get(c.title), role: 'user', content: turn.user, created_at: asked },
+        {
+          conversation_id: conversationId.get(c.title),
+          role: 'assistant',
+          content: turn.assistant,
+          created_at: new Date(asked.getTime() + 60_000),
+        },
+      ]
+    }),
+  )
+  await insertMany(
+    client,
+    'messages',
+    { conversation_id: 'int', role: 'text', content: 'text', created_at: 'timestamptz' },
+    messages,
+  )
+
+  // The same events the routes log when a user creates or changes things.
+  const events = [
+    ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
+    ...AGENTS.map((a) => ({ type: 'agent_created', entity_type: 'agent', entity_id: agentId.get(a.name), entity_name: a.name, created_at: ago(now, a.at) })),
+    ...AGENTS.filter((a) => a.pausedAt).map((a) => ({ type: 'agent_updated', entity_type: 'agent', entity_id: agentId.get(a.name), entity_name: a.name, created_at: ago(now, a.pausedAt) })),
+  ].map((e) => ({ ...e, user_id: userId }))
+  const eventColumns = { user_id: 'int', type: 'text', entity_type: 'text', entity_id: 'int', entity_name: 'text', created_at: 'timestamptz' }
+  await insertMany(client, 'activity_events', eventColumns, events)
+
+  // The three newest events also became notifications; the oldest of them was read.
+  const newest = [...events].sort((a, b) => b.created_at - a.created_at).slice(0, 3)
+  const notifications = newest.map((e, i) => ({
+    ...e,
+    read_at: i === 2 ? new Date(e.created_at.getTime() + HOUR) : null,
+  }))
+  await insertMany(client, 'notifications', { ...eventColumns, read_at: 'timestamptz' }, notifications)
+
+  return {
+    projects: projects.length,
+    agents: agents.length,
+    conversations: conversations.length,
+    messages: messages.length,
+    activityEvents: events.length,
+    notifications: notifications.length,
+  }
+}

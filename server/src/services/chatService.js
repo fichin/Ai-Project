@@ -69,8 +69,14 @@ export class GlobalAiQuotaError extends Error {
   }
 }
 
-export async function assertUnderConversationLimit(userId, count = countConversationsByUser) {
-  if ((await count(userId)) >= env.aiUsageCaps.maxConversationsPerUser) {
+// Demo accounts get their own, smaller caps (see config/env.js). The
+// per-conversation cap and the global daily cap are the same for everyone.
+export function aiCapsFor({ isDemo = false } = {}) {
+  return isDemo ? env.aiUsageCaps.demo : env.aiUsageCaps
+}
+
+export async function assertUnderConversationLimit(userId, { isDemo = false, count = countConversationsByUser } = {}) {
+  if ((await count(userId)) >= aiCapsFor({ isDemo }).maxConversationsPerUser) {
     throw new ConversationQuotaError()
   }
 }
@@ -110,7 +116,8 @@ export const defaultChatDeps = {
 // A new conversation is only created after the AI replies, so a failed call
 // leaves no empty row eating the quota. Known race: two concurrent sends to one
 // conversation can both pass the caps and see the same history.
-export async function sendChatMessage({ conversationId, message, userId }, deps = defaultChatDeps) {
+export async function sendChatMessage({ conversationId, message, userId, isDemo = false }, deps = defaultChatDeps) {
+  const caps = aiCapsFor({ isDemo })
   let conversation = null
   if (conversationId !== null && conversationId !== undefined) {
     conversation = await deps.getConversationByIdForUser(conversationId, userId)
@@ -120,14 +127,14 @@ export async function sendChatMessage({ conversationId, message, userId }, deps 
       throw new ConversationLimitError()
     }
   } else {
-    await assertUnderConversationLimit(userId, deps.countConversationsByUser)
+    await assertUnderConversationLimit(userId, { isDemo, count: deps.countConversationsByUser })
   }
 
   const since = daysAgo(1)
   if ((await deps.countAssistantMessagesSince(since)) >= env.aiUsageCaps.maxAiCallsPerDay) {
     throw new GlobalAiQuotaError()
   }
-  if ((await deps.countAssistantMessagesByUserSince(userId, since)) >= env.aiUsageCaps.maxAiMessagesPerUserPerDay) {
+  if ((await deps.countAssistantMessagesByUserSince(userId, since)) >= caps.maxAiMessagesPerUserPerDay) {
     throw new UserAiQuotaError()
   }
 

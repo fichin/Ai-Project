@@ -7,10 +7,11 @@ function makeAbortError() {
   return error
 }
 
-function mockFetchResolvedWith({ ok = true, status = 200, json }) {
+function mockFetchResolvedWith({ ok = true, status = 200, json, headers = {} }) {
   globalThis.fetch = vi.fn().mockResolvedValue({
     ok,
     status,
+    headers: new Headers(headers),
     json: json ?? (async () => ({})),
   })
 }
@@ -63,6 +64,25 @@ describe('apiRequest', () => {
       code: 'EMAIL_NOT_VERIFIED',
       email: 'a@b.com',
     })
+  })
+
+  it('carries Retry-After as error.retryAfter in seconds', async () => {
+    mockFetchResolvedWith({
+      ok: false,
+      status: 503,
+      headers: { 'Retry-After': '2400' },
+      json: async () => ({ error: 'The demo is full right now. Please try again later.' }),
+    })
+
+    await expect(apiRequest('/api/demo')).rejects.toMatchObject({ status: 503, retryAfter: 2400 })
+  })
+
+  it('leaves retryAfter unset when the header is missing or not a number of seconds', async () => {
+    for (const headers of [{}, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }]) {
+      mockFetchResolvedWith({ ok: false, status: 503, headers, json: async () => ({ error: 'Full' }) })
+      const error = await apiRequest('/api/demo').catch((err) => err)
+      expect(error.retryAfter).toBeUndefined()
+    }
   })
 
   it('falls back to a generic message when a non-OK response has no error field', async () => {

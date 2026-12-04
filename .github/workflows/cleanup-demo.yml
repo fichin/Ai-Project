@@ -1,0 +1,41 @@
+name: Clean up demo accounts
+
+# Every visitor who clicks "Try the demo" gets an account that expires after
+# 24 hours. Expired accounts can't sign in any more; this deletes them and
+# everything they own, so they stop using space in the database.
+on:
+  schedule:
+    # :17, not :00: on the hour GitHub is busiest and scheduled runs start late.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cleanup:
+    name: Delete expired demo accounts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Vercel forwards /api/* to the Render backend (see vercel.json).
+      BASE_URL: https://ai-project-phi-sand.vercel.app
+      # Through env, never pasted into the command: GitHub masks it in logs.
+      CLEANUP_SECRET: ${{ secrets.CLEANUP_SECRET }}
+    steps:
+      - name: Check the secret is set
+        run: |
+          if [ -z "$CLEANUP_SECRET" ]; then
+            echo "::error::The CLEANUP_SECRET Actions secret is not set."
+            exit 1
+          fi
+
+      - name: Call the cleanup endpoint
+        # A sleeping Render instance can take about a minute to wake up, and
+        # Vercel may answer 504 meanwhile: --retry covers both. -f makes any
+        # HTTP error (a 401 from a mismatched secret) fail the run, so GitHub
+        # emails you instead of showing a green run that deleted nothing.
+        run: |
+          curl -fsS --retry 3 --retry-delay 15 --max-time 120 \
+            -X POST \
+            -H "X-Cleanup-Secret: $CLEANUP_SECRET" \
+            "$BASE_URL/api/internal/cleanup-demo"

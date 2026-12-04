@@ -6,7 +6,10 @@ import {
   ConversationNotFoundError,
   ConversationLimitError,
   ConversationQuotaError,
+  UserAiQuotaError,
+  aiCapsFor,
 } from './chatService.js'
+import { env } from '../config/env.js'
 import { AiProviderError } from './ai/AiProviderError.js'
 import { logger } from '../lib/logger.js'
 import { MAX_ASSISTANT_MESSAGES_PER_CONVERSATION } from '../config/chat.js'
@@ -170,4 +173,24 @@ test('generateChatReply: a provider crash becomes an AiProviderError', async (t)
   const [fields] = errors.mock.calls[0].arguments
   assert.equal(fields.provider, 'fake')
   assert.equal(fields.err.message, 'socket hang up')
+})
+
+test('aiCapsFor: demo accounts get the demo caps, everyone else the normal ones', () => {
+  assert.equal(aiCapsFor({ isDemo: true }), env.aiUsageCaps.demo)
+  assert.equal(aiCapsFor({ isDemo: false }), env.aiUsageCaps)
+  assert.equal(aiCapsFor(), env.aiUsageCaps)
+})
+
+test('a demo account is stopped at the demo daily cap, a real account is not', async () => {
+  const demoCap = env.aiUsageCaps.demo.maxAiMessagesPerUserPerDay
+  const { deps } = fakeDeps({ countAssistantMessagesByUserSince: async () => demoCap })
+  await assert.rejects(
+    sendChatMessage({ conversationId: 7, message: 'hi', userId: 1, isDemo: true }, deps),
+    UserAiQuotaError,
+  )
+
+  // Only meaningful while the real cap is above the demo cap, as in config/env.js.
+  if (env.aiUsageCaps.maxAiMessagesPerUserPerDay > demoCap) {
+    await sendChatMessage({ conversationId: 7, message: 'hi', userId: 1 }, deps)
+  }
 })
