@@ -7,8 +7,8 @@ import assert from 'node:assert/strict'
 import { createTestDatabase } from './helpers/db.js'
 import { setPostgresPoolForTests } from '../src/db/postgresClient.js'
 import {
+  countApplicationsByUser,
   createApplication,
-  deleteApplication,
   getApplicationByIdForUser,
   listApplicationsByUser,
   updateApplication,
@@ -151,14 +151,12 @@ test("update: another user's application is not found and stays unchanged", asyn
   assert.equal(untouched.events.length, 1)
 })
 
-test('delete application: the posting stays, the history goes', async () => {
-  const created = await createApplication(ada, { posting: posting() })
-  assert.equal(await deleteApplication(created.id, bob), false)
-  assert.equal(await deleteApplication(created.id, ada), true)
-
-  assert.equal(await count('applications'), 0)
-  assert.equal(await count('application_events'), 0)
-  assert.ok(await getJobPostingByIdForUser(created.job_posting.id, ada))
+test("count: only the user's own applications", async () => {
+  await createApplication(ada, { posting: posting() })
+  await createApplication(ada, { posting: posting() })
+  await createApplication(bob, { posting: posting() })
+  assert.equal(await countApplicationsByUser(ada), 2)
+  assert.equal(await countApplicationsByUser(bob), 1)
 })
 
 test('job postings: update and delete only your own; deleting a posting deletes its application', async () => {
@@ -176,4 +174,5 @@ test('job postings: update and delete only your own; deleting a posting deletes 
   assert.equal(await deleteJobPosting(postingId, bob), false)
   assert.equal(await deleteJobPosting(postingId, ada), true)
   assert.equal(await count('applications'), 0)
+  assert.equal(await count('application_events'), 0)
 })

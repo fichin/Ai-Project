@@ -121,9 +121,9 @@ export async function updateApplication(id, userId, fields) {
   })
 }
 
-// The posting stays (it can exist without an application); the history goes
-// with the application (cascade).
-export async function deleteApplication(id, userId) {
-  const result = await getPostgresPool().query('DELETE FROM applications WHERE id = $1 AND user_id = $2', [id, userId])
-  return result.rowCount > 0
+// For the demo cap. To delete an application, delete its job posting
+// (jobPostingsRepository): the cascade removes the application and its history.
+export async function countApplicationsByUser(userId) {
+  const { rows } = await getPostgresPool().query('SELECT count(*)::int AS n FROM applications WHERE user_id = $1', [userId])
+  return rows[0].n
 }
