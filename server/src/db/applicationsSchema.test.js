@@ -144,6 +144,19 @@ test('events are append-only: an UPDATE is refused', async () => {
   assert.equal((await one('SELECT to_status FROM application_events WHERE id = $1', [event])).to_status, 'saved')
 })
 
+// Rewriting history by deleting the awkward rows is still rewriting history.
+test('events are append-only: a direct DELETE is refused too', async () => {
+  const ada = await addUser('ada@example.com')
+  const application = await addApplication(ada, await addPosting(ada))
+  const event = await addEvent(application, null, 'saved')
+
+  await assert.rejects(
+    db.query('DELETE FROM application_events WHERE id = $1', [event]),
+    /application_events is append-only \(DELETE refused\)/,
+  )
+  assert.equal(await count('application_events'), 1)
+})
+
 test('deleting an application deletes its history; deleting a user deletes everything', async () => {
   const ada = await addUser('ada@example.com')
   const first = await addApplication(ada, await addPosting(ada))

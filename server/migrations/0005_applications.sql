@@ -71,5 +71,5 @@ END;
 $$;
 
 CREATE TRIGGER application_events_append_only
-  BEFORE UPDATE ON application_events
+  BEFORE UPDATE OR DELETE ON application_events
   FOR EACH ROW EXECUTE FUNCTION application_events_append_only();
