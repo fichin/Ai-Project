@@ -67,13 +67,14 @@ sample projects, agents and chats, no sign-up needed. It is deleted after
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 241 frontend tests (Vitest + React Testing Library) and
-  225 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 257 frontend tests (Vitest + React Testing Library) and
+  227 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
   dashboard with an activity chart, project/agent CRUD with debounced
-  search, notifications, an activity feed, user preferences (theme, accent,
+  search, notifications, an activity feed, user preferences (theme: dark by
+  default with no flash on load, light or system on request; accent,
   density, landing page), a Ctrl/Cmd+K command palette, and an
   accessibility pass (semantic HTML, keyboard navigation, ARIA labels,
   WCAG AA contrast in both themes).

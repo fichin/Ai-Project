@@ -4,7 +4,7 @@ import { AuthProvider } from './AuthProvider'
 import { PreferencesProvider } from './PreferencesProvider'
 import { useAuth } from './useAuth'
 import { usePreferences } from './usePreferences'
-import { DEFAULT_PREFERENCES } from '../lib/preferences'
+import { DEFAULT_PREFERENCES, THEME_STORAGE_KEY } from '../lib/preferences'
 import { fetchCurrentUser, updateProfileRequest } from '../components/auth/authApi'
 import { fetchPreferences, updatePreferencesRequest } from '../components/preferences/preferencesApi'
 
@@ -86,5 +86,61 @@ describe('PreferencesProvider — memoized context value', () => {
     // `updatePreferences` reading `preferencesRef.current` (instead of
     // closing over `preferences` directly) guarantees.
     expect(result.current.preferences.theme).toBe('light')
+  })
+})
+
+describe('PreferencesProvider — the theme on <html> and the device key', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  it("signed out: dark, and the last user's theme is forgotten", async () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'light')
+    document.documentElement.setAttribute('data-theme', 'light')
+    fetchCurrentUser.mockResolvedValue({ user: null })
+
+    const { result } = renderHook(() => usePreferences(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+  })
+
+  it('a new user with no saved choice gets dark', async () => {
+    fetchCurrentUser.mockResolvedValue({ user: { id: 1, name: 'Ada' } })
+    fetchPreferences.mockResolvedValue({ ...DEFAULT_PREFERENCES })
+
+    const { result } = renderHook(() => usePreferences(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  })
+
+  it('a user who picked light keeps light, and the next load starts light', async () => {
+    fetchCurrentUser.mockResolvedValue({ user: { id: 1, name: 'Ada' } })
+    fetchPreferences.mockResolvedValue({ ...DEFAULT_PREFERENCES, theme: 'light' })
+
+    const { result } = renderHook(() => usePreferences(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+  })
+
+  it('switching theme in Settings updates the key too', async () => {
+    fetchCurrentUser.mockResolvedValue({ user: { id: 1, name: 'Ada' } })
+    fetchPreferences.mockResolvedValue({ ...DEFAULT_PREFERENCES })
+    updatePreferencesRequest.mockResolvedValue({ ...DEFAULT_PREFERENCES, theme: 'system' })
+
+    const { result } = renderHook(() => usePreferences(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    await act(async () => {
+      await result.current.updatePreferences({ theme: 'system' })
+    })
+
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
   })
 })

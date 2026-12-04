@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PreferencesContext } from './PreferencesContext'
 import { useAuth } from './useAuth'
-import { DEFAULT_PREFERENCES, applyPreferencesToDocument } from '../lib/preferences'
+import { DEFAULT_PREFERENCES, applyPreferencesToDocument, forgetTheme, rememberTheme } from '../lib/preferences'
 import { fetchPreferences, updatePreferencesRequest } from '../components/preferences/preferencesApi'
 
 function cacheKey(userId) {
@@ -42,6 +42,9 @@ export function PreferencesProvider({ children }) {
 
     async function loadPreferences() {
       if (!user) {
+        // Signed out (login page included) is always the dark default, and
+        // the next page load must not start in the last user's theme.
+        forgetTheme()
         setPreferences(DEFAULT_PREFERENCES)
         applyPreferencesToDocument(DEFAULT_PREFERENCES)
         setIsLoading(false)
@@ -52,6 +55,7 @@ export function PreferencesProvider({ children }) {
       if (cached) {
         setPreferences(cached)
         applyPreferencesToDocument(cached)
+        rememberTheme(cached.theme)
       }
 
       setIsLoading(true)
@@ -60,6 +64,7 @@ export function PreferencesProvider({ children }) {
         if (cancelled) return
         setPreferences(data)
         applyPreferencesToDocument(data)
+        rememberTheme(data.theme)
         writeCache(user.id, data)
       } catch {
         // Keep whatever was applied (cache or defaults) — a failed fetch
@@ -97,11 +102,13 @@ export function PreferencesProvider({ children }) {
     const optimistic = { ...previous, ...fields }
     setPreferences(optimistic)
     applyPreferencesToDocument(optimistic)
+    rememberTheme(optimistic.theme)
 
     try {
       const updated = await updatePreferencesRequest(fields)
       setPreferences(updated)
       applyPreferencesToDocument(updated)
+      rememberTheme(updated.theme)
       if (userRef.current) writeCache(userRef.current.id, updated)
       return updated
     } catch (err) {

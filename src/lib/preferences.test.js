@@ -1,5 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { applyPreferencesToDocument, DEFAULT_PREFERENCES } from './preferences'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  applyPreferencesToDocument,
+  DEFAULT_PREFERENCES,
+  forgetTheme,
+  rememberTheme,
+  THEME_STORAGE_KEY,
+} from './preferences'
+import { DEFAULT_PREFERENCES as SERVER_DEFAULT_PREFERENCES } from '../../server/src/config/preferences.js'
 
 afterEach(() => {
   const root = document.documentElement
@@ -43,5 +50,40 @@ describe('applyPreferencesToDocument', () => {
     applyPreferencesToDocument({ ...DEFAULT_PREFERENCES, reducedMotion: false })
 
     expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(false)
+  })
+})
+
+describe('defaults', () => {
+  it('starts in dark mode when nothing is saved', () => {
+    expect(DEFAULT_PREFERENCES.theme).toBe('dark')
+  })
+
+  it('matches the server defaults exactly', () => {
+    expect(DEFAULT_PREFERENCES).toEqual(SERVER_DEFAULT_PREFERENCES)
+  })
+})
+
+describe('rememberTheme / forgetTheme', () => {
+  afterEach(() => {
+    localStorage.clear()
+    vi.restoreAllMocks()
+  })
+
+  it('saves and removes the theme under the shared key', () => {
+    rememberTheme('light')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+    forgetTheme()
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+  })
+
+  it('never throws when storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    expect(() => rememberTheme('light')).not.toThrow()
+    expect(() => forgetTheme()).not.toThrow()
   })
 })
