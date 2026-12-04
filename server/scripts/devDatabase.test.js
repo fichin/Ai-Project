@@ -24,7 +24,7 @@ after(async () => {
 test('first start migrates, the app works over it, and the data survives a restart', async () => {
   const first = await startDevDatabase({ dataDir, port })
   try {
-    assert.deepEqual(first.applied, ['0001_baseline.sql', '0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql'])
+    assert.deepEqual(first.applied, ['0001_baseline.sql', '0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql', '0005_applications.sql'])
 
     // The URL it prints must pass both step-1 and step-2 rules.
     assert.equal(sslFor(first.databaseUrl), false)

@@ -161,6 +161,17 @@ export async function describeSchema(db) {
     SELECT tablename AS table_name, indexname AS name, indexdef AS definition
     FROM pg_indexes
     WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`)
+  // A rule enforced by a trigger (append-only events) is part of the schema
+  // too. The function body is hashed, so `RETURN NEW` swapped in by hand
+  // counts as drift even though the trigger itself is unchanged.
+  const triggers = await db.query(`
+    SELECT rel.relname AS table_name, t.tgname AS name, pg_get_triggerdef(t.oid) AS definition,
+           md5(p.prosrc) AS body_md5
+    FROM pg_trigger t
+    JOIN pg_class rel ON rel.oid = t.tgrelid
+    JOIN pg_namespace ns ON ns.oid = rel.relnamespace
+    JOIN pg_proc p ON p.oid = t.tgfoid
+    WHERE ns.nspname = 'public' AND NOT t.tgisinternal`)
 
   return [
     ...columns.rows.map(
@@ -171,6 +182,7 @@ export async function describeSchema(db) {
     ),
     ...constraints.rows.map((r) => `constraint ${r.table_name}.${r.name} ${r.definition}`),
     ...indexes.rows.map((r) => `index ${r.table_name}.${r.name} ${r.definition}`),
+    ...triggers.rows.map((r) => `trigger ${r.table_name}.${r.name} ${r.definition} body ${r.body_md5}`),
   ].sort()
 }
 

@@ -19,6 +19,10 @@ const PER_USER = {
   messages: 'SELECT count(*)::int AS n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.user_id = $1',
   activityEvents: 'SELECT count(*)::int AS n FROM activity_events WHERE user_id = $1',
   notifications: 'SELECT count(*)::int AS n FROM notifications WHERE user_id = $1',
+  jobPostings: 'SELECT count(*)::int AS n FROM job_postings WHERE user_id = $1',
+  applications: 'SELECT count(*)::int AS n FROM applications WHERE user_id = $1',
+  applicationEvents:
+    'SELECT count(*)::int AS n FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1',
 }
 
 let database
@@ -63,7 +67,17 @@ test('seeds every table for that user, and reports what it seeded', async () => 
   const userId = await demoUser()
   const summary = await seed(userId)
 
-  assert.deepEqual(summary, { projects: 4, agents: 5, conversations: 2, messages: 12, activityEvents: 10, notifications: 3 })
+  assert.deepEqual(summary, {
+    projects: 4,
+    agents: 5,
+    conversations: 2,
+    messages: 12,
+    activityEvents: 10,
+    notifications: 3,
+    jobPostings: 8,
+    applications: 8,
+    applicationEvents: 19,
+  })
   assert.deepEqual(await countsFor(userId), summary)
 })
 
@@ -76,6 +90,8 @@ test('every status has an example, and two notifications are unread', async () =
   assert.deepEqual(projects.rows.map((r) => r.status), ['active', 'archived', 'completed', 'planning'])
   const agents = await pool.query('SELECT DISTINCT status FROM agents WHERE user_id = $1 ORDER BY status', [userId])
   assert.deepEqual(agents.rows.map((r) => r.status), ['active', 'draft', 'paused'])
+  const applications = await pool.query('SELECT DISTINCT status FROM applications WHERE user_id = $1 ORDER BY status', [userId])
+  assert.deepEqual(applications.rows.map((r) => r.status), ['applied', 'interviewing', 'offer', 'rejected', 'saved', 'withdrawn'])
   const unread = await pool.query('SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [userId])
   assert.equal(unread.rows[0].n, 2)
 })
@@ -104,7 +120,7 @@ test('seeded names are unique, so ids can be matched back by name', async () => 
   const userId = await demoUser()
   await seed(userId)
 
-  for (const [table, column] of [['projects', 'name'], ['agents', 'name'], ['conversations', 'title']]) {
+  for (const [table, column] of [['projects', 'name'], ['agents', 'name'], ['conversations', 'title'], ['job_postings', 'company']]) {
     const { rows } = await database.pool.query(
       `SELECT count(*)::int AS total, count(DISTINCT ${column})::int AS distinct FROM ${table} WHERE user_id = $1`,
       [userId],
@@ -115,7 +131,7 @@ test('seeded names are unique, so ids can be matched back by name', async () => 
 
 // Instead of timing the seed (a busy CI runner is slow, see the pool.end()
 // fix): count its queries. One per table, however much data there is; a
-// loop with one INSERT per row would show up here as about 40.
+// loop with one INSERT per row would show up here as about 70.
 test('the seed sends a small, fixed number of queries: one per table', async () => {
   const userId = await demoUser()
   let queries = 0
@@ -171,6 +187,10 @@ test('every seeded time is in the past, relative to when the seed ran', async ()
        UNION ALL SELECT updated_at FROM conversations WHERE user_id = $1
        UNION ALL SELECT read_at FROM notifications WHERE user_id = $1
        UNION ALL SELECT created_at FROM activity_events WHERE user_id = $1
+       UNION ALL SELECT updated_at FROM job_postings WHERE user_id = $1
+       UNION ALL SELECT updated_at FROM applications WHERE user_id = $1
+       UNION ALL SELECT applied_at FROM applications WHERE user_id = $1
+       UNION ALL SELECT e.created_at FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1
      ) times`,
     [userId],
   )
@@ -189,4 +209,60 @@ test("the dashboard's 14-day chart has messages on several days, not one spike",
 
   const daysWithMessages = (await getUsageSeries(userId)).filter((day) => day.count > 0)
   assert.ok(daysWithMessages.length >= 5, `only ${daysWithMessages.length} days have messages`)
+})
+
+// next_action_at is left out of the test above on purpose: it is a plan.
+test('next actions are upcoming, so the board has something to do next', async () => {
+  const now = new Date()
+  const userId = await demoUser()
+  await seed(userId, now)
+
+  const { rows } = await database.pool.query(
+    'SELECT next_action_at FROM applications WHERE user_id = $1 AND next_action_at IS NOT NULL',
+    [userId],
+  )
+  assert.ok(rows.length >= 3, `only ${rows.length} applications have a next action`)
+  for (const { next_action_at: at } of rows) assert.ok(at > now, `${at.toISOString()} is not in the future`)
+})
+
+// What the API would have written: an unbroken chain from "saved" that ends at
+// the current status, as if the visitor had moved each card themselves.
+test('every seeded history is an unbroken chain that ends at the current status', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+
+  const { rows: applications } = await database.pool.query(
+    'SELECT id, status, updated_at FROM applications WHERE user_id = $1',
+    [userId],
+  )
+  for (const application of applications) {
+    const { rows: events } = await database.pool.query(
+      'SELECT from_status, to_status, created_at FROM application_events WHERE application_id = $1 ORDER BY created_at, id',
+      [application.id],
+    )
+    const chain = JSON.stringify(events.map((e) => [e.from_status, e.to_status]))
+    assert.deepEqual([events[0].from_status, events[0].to_status], [null, 'saved'], chain)
+    for (let i = 1; i < events.length; i += 1) assert.equal(events[i].from_status, events[i - 1].to_status, chain)
+    assert.equal(events.at(-1).to_status, application.status, chain)
+    assert.equal(application.updated_at.getTime(), events.at(-1).created_at.getTime(), 'last changed when the last step happened')
+  }
+})
+
+// The board shows "applied N days ago" from applied_at and the history from
+// the events: they must tell the same story.
+test('applied_at is exactly when the history says it moved to "applied", and only then', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+
+  const { rows } = await database.pool.query(
+    `SELECT p.company, a.applied_at,
+            (SELECT e.created_at FROM application_events e
+             WHERE e.application_id = a.id AND e.to_status = 'applied') AS applied_event_at
+     FROM applications a JOIN job_postings p ON p.id = a.job_posting_id
+     WHERE a.user_id = $1`,
+    [userId],
+  )
+  for (const row of rows) {
+    assert.equal(row.applied_at?.toISOString() ?? null, row.applied_event_at?.toISOString() ?? null, row.company)
+  }
 })

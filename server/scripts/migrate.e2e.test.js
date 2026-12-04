@@ -50,20 +50,20 @@ after(async () => {
 test('check, baseline, dry run, migrate, check again', async () => {
   const firstCheck = await cli('--check')
   assert.match(firstCheck, /Applied: none \(not tracked yet\)/)
-  assert.match(firstCheck, /Pending: 0001_baseline\.sql, 0002_timestamptz\.sql, 0003_drop_dev_outbox_emails\.sql, 0004_demo_users\.sql/)
+  assert.match(firstCheck, /Pending: 0001_baseline\.sql, 0002_timestamptz\.sql, 0003_drop_dev_outbox_emails\.sql, 0004_demo_users\.sql, 0005_applications\.sql/)
   assert.match(firstCheck, /Schema matches 0001_baseline\.sql\./)
 
   assert.match(await cli('--baseline', '--yes'), /Recorded 0001_baseline\.sql as applied/)
 
   const dryRun = await cli('--dry-run')
-  assert.match(dryRun, /Dry run, rolled back\. Would apply: 0002_timestamptz\.sql, 0003_drop_dev_outbox_emails\.sql, 0004_demo_users\.sql/)
+  assert.match(dryRun, /Dry run, rolled back\. Would apply: 0002_timestamptz\.sql, 0003_drop_dev_outbox_emails\.sql, 0004_demo_users\.sql, 0005_applications\.sql/)
   assert.match(dryRun, /users: 1 -> 1\n/)
   assert.match(dryRun, /agents: 1 -> 1\n/)
   assert.match(dryRun, /dev_outbox_emails: 0 -> dropped/)
   assert.doesNotMatch(dryRun, /CHANGED/)
   assert.equal(await columnType('users', 'created_at'), 'text', 'the dry run left the database untouched')
 
-  assert.match(await cli('--yes'), /Applied: 0002_timestamptz\.sql, 0003_drop_dev_outbox_emails\.sql, 0004_demo_users\.sql/)
+  assert.match(await cli('--yes'), /Applied: 0002_timestamptz\.sql, 0003_drop_dev_outbox_emails\.sql, 0004_demo_users\.sql, 0005_applications\.sql/)
   assert.equal(await columnType('users', 'created_at'), 'timestamp with time zone')
   const { rows } = await db.query('SELECT created_at FROM users')
   assert.equal(rows[0].created_at.toISOString(), '2026-11-26T10:00:00.000Z')
@@ -72,7 +72,7 @@ test('check, baseline, dry run, migrate, check again', async () => {
 
   const lastCheck = await cli('--check')
   assert.match(lastCheck, /Pending: none/)
-  assert.match(lastCheck, /Schema matches 0004_demo_users\.sql\./)
+  assert.match(lastCheck, /Schema matches 0005_applications\.sql\./)
 
   assert.match(await cli('--yes'), /Already up to date\./)
 })
@@ -82,7 +82,7 @@ test('--check exits non-zero on drift, so CI fails instead of only printing it',
   try {
     await assert.rejects(cli('--check'), (error) => {
       assert.equal(error.code, 1)
-      assert.match(error.stdout, /Schema differs from 0004_demo_users\.sql/)
+      assert.match(error.stdout, /Schema differs from 0005_applications\.sql/)
       assert.match(error.stdout, /unexpected: users\.added_by_hand text/)
       return true
     })

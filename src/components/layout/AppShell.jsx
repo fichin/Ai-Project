@@ -5,7 +5,6 @@ import DemoBanner from './DemoBanner'
 import CommandPalette from '../command/CommandPalette'
 import ActivityDrawer from '../activity/ActivityDrawer'
 import NotificationsBell from '../notifications/NotificationsBell'
-import ChillRunnerModal from '../game/ChillRunnerModal'
 import Icon from '../icons/Icon'
 import { useAuth } from '../../context/useAuth'
 import { usePreferences } from '../../context/usePreferences'
@@ -17,7 +16,6 @@ function AppShell() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
   const [isActivityOpen, setIsActivityOpen] = useState(false)
-  const [isChillRunnerOpen, setIsChillRunnerOpen] = useState(false)
   const { logout } = useAuth()
   const { preferences, updatePreferences } = usePreferences()
   const navigate = useNavigate()
@@ -89,17 +87,6 @@ function AppShell() {
 
           <button
             type="button"
-            className="app-topbar-chill-trigger"
-            onClick={() => setIsChillRunnerOpen(true)}
-            aria-label="Play SideQuest"
-            title="Take a quick side quest while your agent works."
-          >
-            <span aria-hidden="true">🎮</span>
-            <span className="app-topbar-chill-label">SideQuest</span>
-          </button>
-
-          <button
-            type="button"
             className="app-topbar-icon-btn"
             onClick={() => setIsActivityOpen(true)}
             aria-label="Open activity"
@@ -127,7 +114,6 @@ function AppShell() {
         onLogout={handleLogout}
       />
       <ActivityDrawer isOpen={isActivityOpen} onClose={() => setIsActivityOpen(false)} />
-      {isChillRunnerOpen && <ChillRunnerModal onClose={() => setIsChillRunnerOpen(false)} />}
     </div>
   )
 }

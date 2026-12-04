@@ -87,41 +87,6 @@
   font-family: inherit;
 }
 
-.app-topbar-chill-trigger {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  flex-shrink: 0;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color var(--transition-fast) ease, color var(--transition-fast) ease,
-    box-shadow var(--transition-base) ease;
-}
-
-.app-topbar-chill-trigger:hover {
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-  box-shadow: 0 8px 20px -14px var(--accent-glow);
-}
-
-@media (max-width: 900px) {
-  .app-topbar-chill-label {
-    display: none;
-  }
-
-  .app-topbar-chill-trigger {
-    padding: 0 9px;
-  }
-}
-
 .app-topbar-icon-btn {
   display: flex;
   align-items: center;

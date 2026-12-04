@@ -1,6 +1,5 @@
 // Sample data for a new demo visitor: what a few weeks of real use looks like.
-// Later PRs add their own data here (applications in PR 9, a CV in PR 11,
-// an analysis in PR 12).
+// Later PRs add their own data here (a CV in PR 11, an analysis in PR 12).
 //
 // Times are "days and hours before the seed runs", so the data always looks
 // recent. Every message is more than a day old on purpose: the AI caps count
@@ -161,6 +160,95 @@ expect(result.current).toBe('rea')
   },
 ]
 
+// Made-up companies; links use example.com, which is reserved for examples.
+// history: each status with when it was reached, oldest first (the first is
+// when the job was saved). nextActionIn: days and hours from now, because a
+// next action is a plan, so it is the one time here that is in the future.
+const APPLICATIONS = [
+  {
+    company: 'Northwind Labs',
+    title: 'Junior Frontend Developer',
+    url: 'https://jobs.example.com/northwind-labs/junior-frontend',
+    location: 'Remote (EU)',
+    seniority: 'junior',
+    rawText: `We are looking for a junior frontend developer to join our product team.
+
+You will:
+- build features in React and TypeScript
+- write tests with Vitest and Testing Library
+- work with designers on an accessible component library
+
+Nice to have: experience with TanStack Query and GitHub Actions.`,
+    history: [['saved', [13, 3]], ['applied', [12, 5]], ['interviewing', [5, 2]]],
+    nextActionIn: [2, 4],
+    notes: 'Technical interview: live coding in React, 60 minutes. Revise hooks and testing.',
+  },
+  {
+    company: 'Bluebird Health',
+    title: 'Frontend Engineer (React)',
+    url: 'https://jobs.example.com/bluebird-health/frontend-engineer',
+    location: 'Hybrid, Berlin',
+    seniority: 'junior',
+    history: [['saved', [11, 6]], ['applied', [10, 2]], ['interviewing', [7, 3]], ['offer', [1, 5]]],
+    nextActionIn: [3, 0],
+    notes: 'Offer received. Ask about the mentoring plan before answering.',
+  },
+  {
+    company: 'Lumen Books',
+    title: 'Junior Web Developer',
+    url: 'https://jobs.example.com/lumen-books/junior-web',
+    location: 'Remote',
+    seniority: 'junior',
+    history: [['saved', [12, 2]], ['applied', [11, 4]], ['rejected', [4, 1]]],
+    notes: 'Feedback: they wanted more TypeScript. Convert one portfolio project.',
+  },
+  {
+    company: 'Atlas Mobility',
+    title: 'React Developer',
+    url: 'https://jobs.example.com/atlas-mobility/react-developer',
+    location: 'Amsterdam',
+    seniority: 'mid',
+    history: [['saved', [9, 5]], ['applied', [8, 3]]],
+    nextActionIn: [1, 2],
+    notes: 'Follow up by email if there is no reply.',
+  },
+  {
+    company: 'Pinecrest Studio',
+    title: 'UI Developer (Accessibility)',
+    url: 'https://jobs.example.com/pinecrest-studio/ui-developer',
+    location: 'Remote (EU)',
+    seniority: 'junior',
+    history: [['saved', [6, 4]], ['applied', [3, 2]]],
+  },
+  {
+    company: 'Harbor Analytics',
+    title: 'Graduate Software Engineer',
+    url: 'https://jobs.example.com/harbor-analytics/graduate',
+    location: 'London',
+    seniority: 'intern',
+    history: [['saved', [10, 1]], ['applied', [9, 6]], ['withdrawn', [6, 2]]],
+    notes: 'Withdrew: the role turned out to be mostly backend Java.',
+  },
+  {
+    company: 'Quill & Co',
+    title: 'Frontend Intern',
+    url: 'https://jobs.example.com/quill-and-co/frontend-intern',
+    location: 'Vienna',
+    seniority: 'intern',
+    history: [['saved', [2, 3]]],
+  },
+  {
+    company: 'Meridian Travel',
+    title: 'Junior Frontend Developer',
+    url: 'https://jobs.example.com/meridian-travel/junior-frontend',
+    location: 'Remote',
+    seniority: 'junior',
+    history: [['saved', [1, 4]]],
+    nextActionIn: [4, 6],
+    notes: 'Applications close on Friday. Tailor the CV first.',
+  },
+]
+
 const HOUR = 60 * 60 * 1000
 
 function ago(now, [days, hours]) {
@@ -256,6 +344,79 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     messages,
   )
 
+  const postings = await insertMany(
+    client,
+    'job_postings',
+    {
+      user_id: 'int',
+      company: 'text',
+      title: 'text',
+      url: 'text',
+      raw_text: 'text',
+      location: 'text',
+      seniority: 'text',
+      created_at: 'timestamptz',
+      updated_at: 'timestamptz',
+    },
+    APPLICATIONS.map((a) => ({
+      ...a,
+      user_id: userId,
+      raw_text: a.rawText ?? null,
+      created_at: ago(now, a.history[0][1]),
+      updated_at: ago(now, a.history[0][1]),
+    })),
+    'id, company',
+  )
+  const postingId = new Map(postings.map((p) => [p.company, p.id]))
+
+  const applications = await insertMany(
+    client,
+    'applications',
+    {
+      user_id: 'int',
+      job_posting_id: 'int',
+      status: 'text',
+      applied_at: 'timestamptz',
+      next_action_at: 'timestamptz',
+      notes: 'text',
+      created_at: 'timestamptz',
+      updated_at: 'timestamptz',
+    },
+    APPLICATIONS.map((a) => {
+      // When it moved to "applied" (not when it was saved), so the date on the
+      // card matches the history. Saved-only applications have none.
+      const appliedStep = a.history.find(([status]) => status === 'applied')
+      return {
+        user_id: userId,
+        job_posting_id: postingId.get(a.company),
+        status: a.history.at(-1)[0],
+        applied_at: appliedStep ? ago(now, appliedStep[1]) : null,
+        next_action_at: a.nextActionIn ? ago(now, a.nextActionIn.map((n) => -n)) : null,
+        notes: a.notes ?? null,
+        created_at: ago(now, a.history[0][1]),
+        updated_at: ago(now, a.history.at(-1)[1]),
+      }
+    }),
+    'id, job_posting_id',
+  )
+  const applicationId = new Map(applications.map((a) => [a.job_posting_id, a.id]))
+
+  // Each step of the history is one event, from the status before it.
+  const applicationEvents = APPLICATIONS.flatMap((a) =>
+    a.history.map(([status, at], i) => ({
+      application_id: applicationId.get(postingId.get(a.company)),
+      from_status: i === 0 ? null : a.history[i - 1][0],
+      to_status: status,
+      created_at: ago(now, at),
+    })),
+  )
+  await insertMany(
+    client,
+    'application_events',
+    { application_id: 'int', from_status: 'text', to_status: 'text', created_at: 'timestamptz' },
+    applicationEvents,
+  )
+
   // The same events the routes log when a user creates or changes things.
   const events = [
     ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
@@ -280,5 +441,8 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     messages: messages.length,
     activityEvents: events.length,
     notifications: notifications.length,
+    jobPostings: postings.length,
+    applications: applications.length,
+    applicationEvents: applicationEvents.length,
   }
 }

@@ -6,8 +6,11 @@ export const DENSITIES = ['comfortable', 'compact']
 // after login.
 export const LANDING_PAGES = ['/dashboard', '/assistant', '/agents', '/projects', '/settings']
 
+// Returned for a user with no user_preferences row (every new account and demo
+// visitor). The column's DEFAULT 'system' in 0001 is never used: the upsert
+// always writes theme. Must match src/lib/preferences.js.
 export const DEFAULT_PREFERENCES = {
-  theme: 'system',
+  theme: 'dark',
   accent: 'blue',
   density: 'comfortable',
   sidebarCollapsed: false,

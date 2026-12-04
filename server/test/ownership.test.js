@@ -80,10 +80,28 @@ test('the dashboard and activity only show your own numbers', async () => {
   assert.equal((await ada.request('GET', '/dashboard/summary')).body.recentProjects.length, 2)
 })
 
+test("applications: Bob gets 404 for Ada's application and job posting, and they stay untouched", async () => {
+  const { body: application } = await ada.request('POST', '/applications', { company: 'Ada Co', title: 'Secret role' })
+  const postingId = application.jobPosting.id
+
+  assert.equal((await bob.request('GET', `/applications/${application.id}`)).status, 404)
+  assert.equal((await bob.request('PATCH', `/applications/${application.id}`, { status: 'rejected' })).status, 404)
+  assert.equal((await bob.request('DELETE', `/applications/${application.id}`)).status, 404)
+  assert.equal((await bob.request('PATCH', `/job-postings/${postingId}`, { title: 'pwned' })).status, 404)
+  assert.deepEqual((await bob.request('GET', '/applications')).body, [])
+
+  const untouched = (await ada.request('GET', `/applications/${application.id}`)).body
+  assert.equal(untouched.status, 'saved')
+  assert.equal(untouched.jobPosting.title, 'Secret role')
+  assert.equal(untouched.events.length, 1)
+})
+
 test('every protected route refuses a request without a session', async () => {
   const anonymous = app.client()
-  for (const path of ['/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity']) {
+  for (const path of ['/applications', '/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity']) {
     assert.equal((await anonymous.request('GET', path)).status, 401, path)
   }
   assert.equal((await anonymous.request('POST', '/chat', { message: 'hi' })).status, 401)
+  assert.equal((await anonymous.request('POST', '/applications', { company: 'x', title: 'y' })).status, 401)
+  assert.equal((await anonymous.request('PATCH', '/job-postings/1', { title: 'y' })).status, 401)
 })

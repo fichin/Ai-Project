@@ -55,6 +55,23 @@ test('preferences: defaults, a valid update, and an invalid one', async () => {
   assert.equal((await user.request('PATCH', '/preferences', { theme: 'neon' })).status, 400)
 })
 
+test('theme: a new account starts dark, and a user who picks light keeps light', async () => {
+  assert.equal((await user.request('GET', '/preferences')).body.theme, 'dark')
+
+  assert.equal((await user.request('PATCH', '/preferences', { theme: 'light' })).status, 200)
+  assert.equal((await user.request('GET', '/preferences')).body.theme, 'light')
+
+  // Saving another field later must not reset the chosen theme.
+  await user.request('PATCH', '/preferences', { accent: 'cyan' })
+  assert.equal((await user.request('GET', '/preferences')).body.theme, 'light')
+})
+
+test('theme: a demo visitor starts dark', async () => {
+  const visitor = app.client()
+  assert.equal((await visitor.request('POST', '/demo')).status, 201)
+  assert.equal((await visitor.request('GET', '/preferences')).body.theme, 'dark')
+})
+
 test('the dashboard counts what the user has', async () => {
   await user.request('POST', '/projects', { name: 'One' })
   await user.request('POST', '/agents', { name: 'Helper' })

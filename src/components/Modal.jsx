@@ -3,10 +3,7 @@ import { useDismissableLayer } from '../hooks/useDismissableLayer'
 import Icon from './icons/Icon'
 import './Modal.css'
 
-// `size="lg"` widens the panel for content that needs more room than the
-// default form-sized 460px (e.g. ChillRunnerModal) — every other caller
-// omits it and keeps today's width unchanged.
-function Modal({ title, onClose, children, closeOnOverlayClick = true, size }) {
+function Modal({ title, onClose, children, closeOnOverlayClick = true }) {
   const panelRef = useRef(null)
 
   // Escape-to-close and the focus trap/restore are shared with every other
@@ -25,7 +22,7 @@ function Modal({ title, onClose, children, closeOnOverlayClick = true, size }) {
     >
       <div
         ref={panelRef}
-        className={`modal-panel ${size === 'lg' ? 'modal-panel-lg' : ''}`}
+        className="modal-panel"
         role="dialog"
         aria-modal="true"
         aria-label={title}

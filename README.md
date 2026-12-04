@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml)
 
-A full-stack React + Express + Postgres workspace for tracking projects and
-agents, with an AI assistant chat. In production the chat runs on Anthropic
+A full-stack React + Express + Postgres workspace for tracking job
+applications, projects and agents, with an AI assistant chat. In production the chat runs on Anthropic
 Claude.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
 Click **Try the demo** on the login page: you get your own workspace with
-sample projects, agents and chats, no sign-up needed. It is deleted after
+sample job applications, projects, agents and chats, no sign-up needed. It is deleted after
 24 hours, and no other visitor can see it.
 
 ![The AI assistant chat rendering a Markdown reply with a heading, bold text, a list, a link and a code block](docs/chat-desktop.png)
@@ -21,8 +21,8 @@ sample projects, agents and chats, no sign-up needed. It is deleted after
 > conversation, AI messages per user per day, and a global daily cap) to
 > bound the cost of the paid AI key; a message appears in the chat when a
 > limit is hit. Demo accounts have stricter ones: 4 conversations (the 2
-> sample ones count), 10 AI replies a day, 5 new demos per network per hour,
-> and at most 50 demo accounts at once.
+> sample ones count), 10 AI replies a day, 30 tracked applications, 5 new
+> demos per network per hour, and at most 50 demo accounts at once.
 
 ## Features
 
@@ -41,6 +41,12 @@ sample projects, agents and chats, no sign-up needed. It is deleted after
 - **Screen reader support in the chat**: the message list is a polite live
   region (`role="log"`), so new replies are read out, and the typing
   indicator is announced as a status.
+- **Job applications (API; the board UI is next)**: job postings,
+  applications and an append-only status history in Postgres
+  (`/api/applications`). The database itself enforces the rules: one
+  application per posting, an application can only point at its owner's
+  posting (a composite foreign key), and a trigger refuses edits to the
+  history. Each index was checked with `EXPLAIN ANALYZE` on 50,000 rows.
 - **A private sandbox per demo visitor**: "Try the demo" creates a temporary
   account with seeded sample data in one transaction, signs the visitor in
   and shows a countdown banner. Demo accounts can't reset a password and are
@@ -67,19 +73,22 @@ sample projects, agents and chats, no sign-up needed. It is deleted after
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 241 frontend tests (Vitest + React Testing Library) and
-  225 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 260 frontend tests (Vitest + React Testing Library) and
+  268 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
   dashboard with an activity chart, project/agent CRUD with debounced
-  search, notifications, an activity feed, user preferences (theme, accent,
+  search, notifications, an activity feed, user preferences (theme: dark by
+  default with no flash on load, light or system on request; accent,
   density, landing page), a Ctrl/Cmd+K command palette, and an
   accessibility pass (semantic HTML, keyboard navigation, ARIA labels,
   WCAG AA contrast in both themes).
 
 ## Not built yet
 
+- **No board for applications yet.** The API, schema and demo data are done;
+  the pipeline board UI comes next.
 - **Agents don't do anything.** They are stored records (name, status,
   project) you can create, edit, search and delete. They don't run tasks or
   call the AI.
@@ -245,6 +254,10 @@ attributes or `javascript:` links can't execute, including inside GFM tables.
 The sanitizer also prefixes footnote ids with `user-content-` so a reply
 can't clobber the app's own element ids. Covered by component tests. Links
 open in a new tab with `rel="noopener noreferrer"`.
+
+**Links people paste are checked.** A job posting's link is stored only if it
+is an `http:` or `https:` URL: `javascript:`, `data:` and `vbscript:` links
+would run code when clicked once the board shows them. Covered by route tests.
 
 ## Architecture note: the Postgres migration
 

@@ -8,6 +8,7 @@ import demoRoutes from './routes/demo.routes.js'
 import internalRoutes from './routes/internal.routes.js'
 import chatRoutes from './routes/chat.routes.js'
 import projectsRoutes from './routes/projects.routes.js'
+import applicationsRoutes from './routes/applications.routes.js'
 import agentsRoutes from './routes/agents.routes.js'
 import conversationsRoutes from './routes/conversations.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
@@ -44,6 +45,10 @@ export function createApp({ log } = {}) {
   // largest being a chat message, capped at 2000 characters — see
   // config/limits.js) while still rejecting an oversized payload before it
   // reaches any route handler.
+  // Except a pasted job ad: up to 20,000 characters, and a letter outside
+  // ASCII (Cyrillic, for example) takes 2-3 bytes in JSON. This parser runs
+  // first for these paths; the global one then sees the body already parsed.
+  app.use(['/api/applications', '/api/job-postings'], express.json({ limit: '100kb' }))
   app.use(express.json({ limit: '20kb' }))
 
   app.use('/api', healthRoutes)
@@ -63,6 +68,7 @@ export function createApp({ log } = {}) {
 
   app.use('/api', requireAuth, chatRoutes)
   app.use('/api', requireAuth, projectsRoutes)
+  app.use('/api', requireAuth, applicationsRoutes)
   app.use('/api', requireAuth, agentsRoutes)
   app.use('/api', requireAuth, conversationsRoutes)
   app.use('/api', requireAuth, dashboardRoutes)
