@@ -27,8 +27,9 @@ The local development database (`npm run db:dev`, see
 [local-development.md](local-development.md)) applies migrations by itself on
 every start.
 
-`--check` compares columns (type, nullability, default), constraints and
-indexes with what the applied migrations should have produced. It exits with
+`--check` compares columns (type, nullability, default), constraints,
+indexes and triggers (with a hash of each trigger's function body) with what
+the applied migrations should have produced. It exits with
 code 1 on drift or a history problem, so CI fails; pending migrations alone
 exit 0.
 
@@ -54,6 +55,56 @@ or by local code pointed at it. Don't baseline or migrate until it's explained.
 **2026-11-26:** the first production check found `agents.persona text`, added
 by hand for the unmerged `wip/agent-persona` branch (one row has a value).
 0001 was updated to include it before production was baselined.
+
+## Applying a new migration to production
+
+Nobody else does this: Render doesn't run migrations on deploy, and CI only
+runs them on a throwaway database. You run them by hand, from your machine.
+
+**First, decide the order** (expand, then contract):
+
+- **It only adds** (new tables, new columns with defaults, new indexes):
+  apply it **before merging**. The code that's live keeps working, because it
+  never reads what's new. The new code then finds everything in place. If you
+  merged first, the new code would fail until the migration ran.
+- **It removes or renames** something the live code still uses: split it.
+  First merge code that no longer uses it, then remove it in a later PR's
+  migration. Never both at once.
+
+**Then, in one PowerShell window, from a checkout of the PR's branch** (the
+only place the new file exists yet):
+
+1. Connect, for this window only. Supabase → **Connect** → **Session pooler**
+   (port 5432), with the password filled in (URL-encoded):
+
+   ```powershell
+   $env:DATABASE_URL = "postgresql://postgres.<ref>:<password>@<host>:5432/postgres"
+   ```
+
+2. Back up. The file holds real user data: keep it private, never commit it,
+   delete it after a week.
+
+   ```powershell
+   pg_dump $env:DATABASE_URL --schema=public --format=custom --file=backup-before-<pr>.dump
+   pg_restore --list backup-before-<pr>.dump | Select-Object -First 20
+   ```
+
+3. Check (read-only): `cd server`, then `npm run migrate -- --check`.
+   Expected: the new file under `Pending:`, and `Schema matches <the newest
+   applied file>.` If the schema differs, stop and read "When `--check`
+   reports drift" above.
+4. Dry run (rolled back): `npm run migrate -- --dry-run`. Expected:
+   `Would apply: <the new file>`, and no table marked `CHANGED` unless the
+   migration is meant to change rows.
+5. Apply: `npm run migrate -- --yes`. Expected: `Applied: <the new file>`.
+6. Verify: `npm run migrate -- --check`. Expected: `Pending: none` and
+   `Schema matches <the new file>.` Then open
+   `https://ai-project-phi-sand.vercel.app/api/health/db` (`{"status":"ok"}`)
+   and log in once.
+7. `Remove-Item Env:DATABASE_URL`, or close the window.
+
+After step 5 the file is applied: don't edit it, even during review. A change
+goes into a new migration. If the app breaks, see "Rolling back" below.
 
 ## One-time: move production onto migrations (PR 5)
 
