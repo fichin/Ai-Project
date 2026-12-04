@@ -114,6 +114,7 @@ export function PreferencesProvider({ children }) {
     } catch (err) {
       setPreferences(previous)
       applyPreferencesToDocument(previous)
+      rememberTheme(previous.theme)
       throw err
     }
   }, [])

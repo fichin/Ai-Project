@@ -143,4 +143,22 @@ describe('PreferencesProvider — the theme on <html> and the device key', () =>
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false)
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
   })
+
+  // The optimistic update saves the new theme right away; if the server then
+  // refuses it, the key must roll back with the page, or the next load
+  // starts in a theme that was never saved.
+  it('a failed theme change rolls the key back too', async () => {
+    fetchCurrentUser.mockResolvedValue({ user: { id: 1, name: 'Ada' } })
+    fetchPreferences.mockResolvedValue({ ...DEFAULT_PREFERENCES })
+    updatePreferencesRequest.mockRejectedValue(new Error('save failed'))
+
+    const { result } = renderHook(() => usePreferences(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    await act(async () => {
+      await result.current.updatePreferences({ theme: 'light' }).catch(() => {})
+    })
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  })
 })
