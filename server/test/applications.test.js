@@ -90,6 +90,31 @@ test('create: every invalid field is refused with a clear 400, and nothing is sa
   assert.equal(await count('job_postings'), 0)
 })
 
+// PR 10 puts the url in <a href>. A javascript: link there runs code with the
+// user's session when clicked, so only web links are stored.
+test('the url must be an http or https link: script and data links are refused', async () => {
+  const bad = [
+    'javascript:alert(document.cookie)',
+    'JavaScript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'file:///etc/passwd',
+    'ftp://acme.example/job.txt',
+  ]
+  for (const url of bad) {
+    const res = await user.request('POST', '/applications', job({ url }))
+    assert.equal(res.status, 400, url)
+    assert.equal(res.body.error, '"url" must be a full link, like https://example.com/jobs/1.')
+  }
+  assert.equal(await count('job_postings'), 0)
+
+  const { body: created } = await user.request('POST', '/applications', job({ url: 'HTTPS://acme.example/jobs/1' }))
+  assert.equal(created.jobPosting.url, 'HTTPS://acme.example/jobs/1')
+  const sneaky = await user.request('PATCH', `/job-postings/${created.jobPosting.id}`, { url: 'javascript:alert(1)' })
+  assert.equal(sneaky.status, 400)
+  assert.equal((await user.request('GET', `/applications/${created.id}`)).body.jobPosting.url, 'HTTPS://acme.example/jobs/1')
+})
+
 // The global JSON limit is 20 KB. A long ad in Cyrillic is about 40 KB.
 test('a long job ad in a non-Latin script fits; a huge body is still refused', async () => {
   const longAd = 'ж'.repeat(MAX_JOB_AD_LENGTH)

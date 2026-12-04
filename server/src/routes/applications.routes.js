@@ -52,9 +52,16 @@ function validateField(name, value) {
     const url = value.trim()
     if (url === '') return { value: null }
     if (url.length > MAX_URL_LENGTH) return { error: `"url" must be at most ${MAX_URL_LENGTH} characters.` }
+    // Web links only. new URL() also accepts javascript:, data: and vbscript:,
+    // which run code when the link is clicked (the board puts it in <a href>).
+    // protocol is always lower case, so JavaScript: is caught too.
+    let protocol
     try {
-      new URL(url)
+      protocol = new URL(url).protocol
     } catch {
+      protocol = null
+    }
+    if (protocol !== 'http:' && protocol !== 'https:') {
       return { error: '"url" must be a full link, like https://example.com/jobs/1.' }
     }
     return { value: url }
