@@ -65,6 +65,9 @@ test('the cleanup query uses the partial index, which holds only demo users', as
 })
 
 test('the down file deletes demo users and returns the schema to exactly 0003', async () => {
+  // Start from exactly 0004: later migrations have their own down files.
+  await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')
+  await migrate(db, all.filter((m) => m.name <= '0004_demo_users.sql'))
   await addUser('ada@example.com')
   await addUser('demo-3@demo.invalid', { isDemo: true, expiresAt: TOMORROW })
   const down = await readFile(new URL('../../migrations/down/0004_demo_users.down.sql', import.meta.url), 'utf8')

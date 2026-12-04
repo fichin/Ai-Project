@@ -18,7 +18,7 @@ after(async () => {
 
 test('the test database is fully migrated', async () => {
   const { rows } = await app.pool.query('SELECT name FROM schema_migrations ORDER BY name')
-  assert.deepEqual(rows.map((r) => r.name), ['0001_baseline.sql', '0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql'])
+  assert.deepEqual(rows.map((r) => r.name), ['0001_baseline.sql', '0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql', '0005_applications.sql'])
 })
 
 test('signedInUser goes through register, the emailed token and login', async () => {
@@ -43,7 +43,7 @@ test('reset empties the tables, keeps the migration history and restarts ids', a
   const users = await app.pool.query('SELECT count(*)::int AS n FROM users')
   assert.equal(users.rows[0].n, 0)
   const history = await app.pool.query('SELECT count(*)::int AS n FROM schema_migrations')
-  assert.equal(history.rows[0].n, 4)
+  assert.equal(history.rows[0].n, 5)
 
   await app.signedInUser()
   const { rows } = await app.pool.query('SELECT id FROM users')
