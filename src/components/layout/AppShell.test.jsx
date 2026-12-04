@@ -39,8 +39,11 @@ describe('AppShell topbar', () => {
   })
 
   // The job-hunt app has no place for the old mini-game (removed in PR 9).
+  // The button was labelled "Play SideQuest"; match broadly so a renamed copy
+  // is caught too. Checked once by putting the old button back: this failed.
   it('no longer offers the mini-game', () => {
     renderShell()
-    expect(screen.queryByRole('button', { name: /chill runner/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /side ?quest|game|runner/i })).toBeNull()
+    expect(screen.queryByText(/side ?quest/i)).toBeNull()
   })
 })
