@@ -383,12 +383,14 @@ export async function seedDemoUser(client, userId, now = new Date()) {
       updated_at: 'timestamptz',
     },
     APPLICATIONS.map((a) => {
-      const reachedApplied = a.history.some(([status]) => status === 'applied')
+      // When it moved to "applied" (not when it was saved), so the date on the
+      // card matches the history. Saved-only applications have none.
+      const appliedStep = a.history.find(([status]) => status === 'applied')
       return {
         user_id: userId,
         job_posting_id: postingId.get(a.company),
         status: a.history.at(-1)[0],
-        applied_at: reachedApplied ? ago(now, a.history[0][1]) : null,
+        applied_at: appliedStep ? ago(now, appliedStep[1]) : null,
         next_action_at: a.nextActionIn ? ago(now, a.nextActionIn.map((n) => -n)) : null,
         notes: a.notes ?? null,
         created_at: ago(now, a.history[0][1]),

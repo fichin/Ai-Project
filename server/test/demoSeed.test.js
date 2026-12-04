@@ -248,15 +248,21 @@ test('every seeded history is an unbroken chain that ends at the current status'
   }
 })
 
-test('only applications that reached "applied" have an applied date', async () => {
+// The board shows "applied N days ago" from applied_at and the history from
+// the events: they must tell the same story.
+test('applied_at is exactly when the history says it moved to "applied", and only then', async () => {
   const userId = await demoUser()
   await seed(userId)
 
   const { rows } = await database.pool.query(
-    `SELECT a.status, a.applied_at,
-            EXISTS (SELECT 1 FROM application_events e WHERE e.application_id = a.id AND e.to_status = 'applied') AS reached
-     FROM applications a WHERE a.user_id = $1`,
+    `SELECT p.company, a.applied_at,
+            (SELECT e.created_at FROM application_events e
+             WHERE e.application_id = a.id AND e.to_status = 'applied') AS applied_event_at
+     FROM applications a JOIN job_postings p ON p.id = a.job_posting_id
+     WHERE a.user_id = $1`,
     [userId],
   )
-  for (const row of rows) assert.equal(row.applied_at !== null, row.reached, row.status)
+  for (const row of rows) {
+    assert.equal(row.applied_at?.toISOString() ?? null, row.applied_event_at?.toISOString() ?? null, row.company)
+  }
 })
