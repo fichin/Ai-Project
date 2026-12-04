@@ -90,8 +90,11 @@ export async function createApplication(userId, { posting, status = 'saved', app
 // written in one transaction, so the history always ends at the current status.
 export async function updateApplication(id, userId, fields) {
   return withTransaction(async (client) => {
+    // FOR UPDATE: a second change to this row waits here until this one
+    // commits, then reads the new status. Without it both read the same old
+    // status and the history skips a step.
     const { rows } = await client.query(
-      'SELECT status, applied_at, next_action_at, notes FROM applications WHERE id = $1 AND user_id = $2',
+      'SELECT status, applied_at, next_action_at, notes FROM applications WHERE id = $1 AND user_id = $2 FOR UPDATE',
       [id, userId],
     )
     const current = rows[0]
