@@ -42,9 +42,13 @@ async function rowsOwnedBy(userId) {
   const q = async (sql) => (await app.pool.query(sql, [userId])).rows[0].n
   const counts = {}
   for (const table of ['sessions', 'email_verification_tokens', 'password_reset_tokens', 'projects', 'agents',
-    'conversations', 'activity_events', 'notifications', 'user_preferences']) {
+    'conversations', 'activity_events', 'notifications', 'user_preferences', 'job_postings', 'applications']) {
     counts[table] = await q(`SELECT count(*)::int AS n FROM ${table} WHERE user_id = $1`)
   }
+  // Append-only, but a cascade from a deleted user must still remove them.
+  counts.application_events = await q(
+    'SELECT count(*)::int AS n FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1',
+  )
   counts.messages = await q(
     'SELECT count(*)::int AS n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.user_id = $1',
   )
@@ -58,7 +62,7 @@ test('an expired demo account is deleted together with everything it owns', asyn
   const visitor = await activeDemoVisitor()
   const before = await rowsOwnedBy(visitor.id)
   for (const table of ['sessions', 'projects', 'agents', 'conversations', 'messages', 'activity_events',
-    'notifications', 'user_preferences']) {
+    'notifications', 'user_preferences', 'job_postings', 'applications', 'application_events']) {
     assert.ok(before[table] > 0, `the visitor has rows in ${table} before the cleanup`)
   }
 

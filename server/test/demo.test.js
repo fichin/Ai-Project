@@ -42,6 +42,10 @@ test('the visitor lands in a workspace that already has data', async () => {
 
   assert.equal((await visitor.request('GET', '/projects')).body.length, 4)
   assert.equal((await visitor.request('GET', '/agents')).body.length, 5)
+  const applications = (await visitor.request('GET', '/applications')).body
+  assert.equal(applications.length, 8)
+  const detail = (await visitor.request('GET', `/applications/${applications[0].id}`)).body
+  assert.ok(detail.events.length >= 1, 'each application comes with its history')
   const dashboard = (await visitor.request('GET', '/dashboard/summary')).body
   assert.equal(dashboard.stats.projects.total, 4)
   assert.ok(dashboard.usage.some((day) => day.count > 0), 'the usage chart is not empty')
@@ -58,6 +62,8 @@ test("two visitors never see each other's data", async () => {
   const adaIds = new Set(adaProjects.map((p) => p.id))
   assert.ok(bobProjects.every((p) => !adaIds.has(p.id)))
   assert.equal((await bob.request('GET', `/projects/${adaProjects[0].id}`)).status, 404)
+  const [adaApplication] = (await ada.request('GET', '/applications')).body
+  assert.equal((await bob.request('GET', `/applications/${adaApplication.id}`)).status, 404)
 
   await ada.request('POST', '/projects', { name: 'Only Ada typed this' })
   const bobNames = (await bob.request('GET', '/projects')).body.map((p) => p.name)
