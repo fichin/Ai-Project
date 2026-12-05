@@ -5,6 +5,7 @@ export const DOCUMENTS_QUERY_KEY = ['documents']
 // browser checks first only to answer faster; the server still decides.
 export const MAX_CV_BYTES = 5 * 1024 * 1024
 export const MAX_DOCUMENTS = 5
+export const MAX_CV_TEXT = 50_000
 
 export function fetchDocuments(options) {
   return apiRequest('/api/documents', options)
