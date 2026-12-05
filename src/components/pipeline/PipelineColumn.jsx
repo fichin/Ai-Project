@@ -1,11 +1,18 @@
+import { useDroppable } from '@dnd-kit/core'
 import ApplicationCard from './ApplicationCard'
 
 // A section with a heading, so a screen reader can jump between columns by
-// heading and hears the count with the name.
+// heading and hears the count with the name. The whole column is a drop target.
 function PipelineColumn({ status, applications, onMove }) {
   const headingId = `pipeline-column-${status.id}`
+  const { setNodeRef, isOver } = useDroppable({ id: status.id })
+
   return (
-    <section className="pipeline-column" aria-labelledby={headingId}>
+    <section
+      ref={setNodeRef}
+      className={`pipeline-column ${isOver ? 'pipeline-column-over' : ''}`}
+      aria-labelledby={headingId}
+    >
       <h2 className="pipeline-column-heading" id={headingId}>
         {status.label} <span className="pipeline-column-count">{applications.length}</span>
       </h2>

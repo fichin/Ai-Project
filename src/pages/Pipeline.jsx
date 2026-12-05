@@ -18,24 +18,27 @@ function Pipeline() {
   const isShowingLoadingState = isLoading || (Boolean(error) && isFetching)
   const moveMutation = useMoveApplication()
 
-  // A moved card is rendered in another column, so the button that had focus
-  // is gone and focus falls to <body>. Put it on the card's "Move to…" again,
-  // after the move and after a rollback, but only if focus really was lost:
-  // never pull it away from somewhere the user has gone since.
+  // A moved card is rendered in another column, so the control that had
+  // focus is gone and focus falls to <body>. Put it back on the same control
+  // of that card ("Move to…" or the drag handle), after the move and after a
+  // rollback, but only if focus really was lost: never pull it away from
+  // somewhere the user has gone since. A mouse or touch drag asks for none.
   const [focusTarget, setFocusTarget] = useState(null)
   useEffect(() => {
     if (!focusTarget) return
     const active = document.activeElement
     if (active && active !== document.body) return
-    document.querySelector(`[data-move-trigger="${focusTarget.id}"]`)?.focus()
+    const attribute = focusTarget.kind === 'drag' ? 'data-drag-handle' : 'data-move-trigger'
+    document.querySelector(`[${attribute}="${focusTarget.id}"]`)?.focus()
   }, [focusTarget, applications])
 
-  function handleMove(application, status) {
-    setFocusTarget({ id: application.id })
+  function handleMove(application, status, { focus = 'move' } = {}) {
+    const target = focus ? { id: application.id, kind: focus } : null
+    setFocusTarget(target)
     moveMutation.mutate(
       { application, status },
       // A new object, so the effect runs again for the card that came back.
-      { onError: () => setFocusTarget({ id: application.id }) },
+      { onError: () => setFocusTarget(target && { ...target }) },
     )
   }
 

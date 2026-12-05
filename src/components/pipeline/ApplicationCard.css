@@ -1,8 +1,10 @@
 .application-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px;
+  padding: 14px 40px 14px 14px;
+  cursor: grab;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
@@ -56,4 +58,38 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* The keyboard's way in: Space picks the card up. */
+.application-card-handle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: grab;
+}
+
+.application-card-handle:hover,
+.application-card-handle:focus-visible {
+  background: var(--bg-elevated-hover);
+  color: var(--text-primary);
+}
+
+/* The card left behind while its copy follows the pointer. */
+.application-card-dragging {
+  opacity: 0.4;
+}
+
+.application-card-preview {
+  cursor: grabbing;
+  box-shadow: var(--shadow-lg);
+  transform: rotate(2deg);
 }

@@ -292,4 +292,43 @@ describe('Pipeline', () => {
       await waitFor(() => expect(fetchApplications).toHaveBeenCalledTimes(2))
     })
   })
+
+  // A whole keyboard drop can't be tested in jsdom: dnd-kit decides which
+  // column a card is over from measured rectangles, and jsdom measures every
+  // element as 0x0. The rules are unit-tested in pipelineDnd.test.js, the
+  // drop is checked in a real browser, and the "Move to…" tests above cover
+  // the keyboard path.
+  describe('dragging a card with the keyboard', () => {
+    // dnd-kit starts listening for the next key a tick after the pick-up
+    // (so the Space that picked the card up isn't also read as a drop).
+    const dndKitListening = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    // What dnd-kit has said in its live region.
+    const spoken = () => [...document.querySelectorAll('[aria-live]')].map((node) => node.textContent).join(' ')
+
+    it('Escape cancels: the card stays where it was and nothing is saved', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied', { company: 'Northwind Labs' })])
+      renderPipeline()
+
+      const handle = await screen.findByRole('button', { name: 'Drag Northwind Labs' })
+      act(() => handle.focus())
+      fireEvent.keyDown(handle, { code: 'Space', key: ' ' })
+      await dndKitListening()
+      fireEvent.keyDown(document.activeElement, { code: 'Escape', key: 'Escape' })
+      await act(async () => {})
+
+      expect(spoken()).toContain('Cancelled. Northwind Labs stays in Applied.')
+      expect(within(column('Applied')).getByText('Northwind Labs')).toBeInTheDocument()
+      expect(updateApplicationRequest).not.toHaveBeenCalled()
+    })
+
+    it('the handle tells a screen reader it can be dragged, and how', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied', { company: 'Northwind Labs' })])
+      renderPipeline()
+
+      const handle = await screen.findByRole('button', { name: 'Drag Northwind Labs' })
+      expect(handle).toHaveAttribute('aria-roledescription', 'draggable')
+      const instructions = document.getElementById(handle.getAttribute('aria-describedby'))
+      expect(instructions).toHaveTextContent('press Space to pick it up')
+    })
+  })
 })

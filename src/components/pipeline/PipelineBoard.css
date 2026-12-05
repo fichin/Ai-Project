@@ -22,6 +22,12 @@
   scroll-snap-align: start;
 }
 
+/* The column a dragged card would land in. */
+.pipeline-column-over {
+  border-color: var(--accent-current);
+  background: var(--bg-elevated);
+}
+
 .pipeline-column-heading {
   display: flex;
   align-items: center;

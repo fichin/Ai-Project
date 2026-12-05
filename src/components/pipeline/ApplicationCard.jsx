@@ -1,16 +1,16 @@
+import { useDraggable } from '@dnd-kit/core'
 import { formatDate } from '../../lib/formatDate'
 import MoveMenu from './MoveMenu'
 import './ApplicationCard.css'
 
 const SENIORITY_LABELS = { intern: 'Intern', junior: 'Junior', mid: 'Mid-level', senior: 'Senior', lead: 'Lead' }
 
-function ApplicationCard({ application, onMove }) {
+function CardDetails({ application }) {
   const { jobPosting, nextActionAt } = application
   const details = [jobPosting.location, SENIORITY_LABELS[jobPosting.seniority]].filter(Boolean).join(' · ')
   const nextAction = formatDate(nextActionAt, { weekday: 'short', day: 'numeric', month: 'short' })
-
   return (
-    <article className="application-card">
+    <>
       <h3 className="application-card-company">{jobPosting.company}</h3>
       <p className="application-card-title">{jobPosting.title}</p>
       {details && <p className="application-card-details">{details}</p>}
@@ -19,6 +19,56 @@ function ApplicationCard({ application, onMove }) {
           <span className="application-card-next-label">Next:</span> {nextAction}
         </p>
       )}
+    </>
+  )
+}
+
+// The copy that follows the pointer while dragging: no buttons or links, and
+// hidden from screen readers (the announcements describe the drag instead).
+export function CardPreview({ application }) {
+  return (
+    <div className="application-card application-card-preview" aria-hidden="true">
+      <CardDetails application={application} />
+    </div>
+  )
+}
+
+function ApplicationCard({ application, onMove }) {
+  const { jobPosting } = application
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
+    id: application.id,
+    data: { application },
+  })
+  // Mouse and touch can grab the whole card. The keyboard uses the handle
+  // only: making the card itself a role="button" would wrap its other
+  // buttons and link, which screen readers can't handle (nested interactive).
+  const { onKeyDown, ...pointerListeners } = listeners ?? {}
+
+  return (
+    <article
+      ref={setNodeRef}
+      className={`application-card ${isDragging ? 'application-card-dragging' : ''}`}
+      {...pointerListeners}
+    >
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        className="application-card-handle"
+        data-drag-handle={application.id}
+        {...attributes}
+        aria-label={`Drag ${jobPosting.company}`}
+        onKeyDown={onKeyDown}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="9" cy="6" r="1.6" />
+          <circle cx="15" cy="6" r="1.6" />
+          <circle cx="9" cy="12" r="1.6" />
+          <circle cx="15" cy="12" r="1.6" />
+          <circle cx="9" cy="18" r="1.6" />
+          <circle cx="15" cy="18" r="1.6" />
+        </svg>
+      </button>
+      <CardDetails application={application} />
       {jobPosting.url && (
         <a className="application-card-link" href={jobPosting.url} target="_blank" rel="noopener noreferrer">
           {/* The space sits outside the span: a leading space inside it can
