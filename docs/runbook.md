@@ -154,6 +154,63 @@ After merging:
 Later, in a separate PR: delete the old shared `demo@example.com` account and
 everything it owns, and remove `DEMO_EMAIL`.
 
+## CV uploads (Supabase Storage)
+
+Uploaded CVs (PDFs) live in a **private** Supabase Storage bucket, `cvs`; the
+`documents` table holds where each file is and its extracted text. The browser
+never gets a permanent link: a download is a redirect to a link that works for
+60 seconds. Locally, files go to `server/data/uploads` instead (no Supabase
+needed).
+
+**Uploads answer "CV uploads aren't set up on this server yet" (503).** Render
+is missing `STORAGE_DRIVER=supabase` or one of `SUPABASE_URL` /
+`SUPABASE_SERVICE_ROLE_KEY`. On purpose, the server then refuses uploads
+instead of writing to Render's disk, which is wiped on every deploy.
+
+**Uploads fail with a 500.** Sentry shows `Storage upload failed (…)`:
+
+- `(401)` or `(403)`: the key is wrong, or not a service role key. Use the
+  `service_role` key (Supabase → Project Settings → API keys; on newer
+  projects it is under *Legacy API keys*). The driver sends it as
+  `Authorization: Bearer …` and `apikey: …`; the new `sb_secret_…` keys
+  have not been tested with this driver yet.
+- `(404)` with "Bucket not found": the bucket doesn't exist or its name
+  differs from `SUPABASE_STORAGE_BUCKET` (default `cvs`).
+- `(413)` or `(415)`: the bucket's own limits refused the file. They should
+  match the app's: 5 MB, `application/pdf` only.
+
+**Sentry: "stored file not removed after its document was deleted" (or "…
+after its document insert failed").** A PDF is left in the bucket with no row
+pointing at it. The event has its `storageKey` (`users/<id>/<uuid>.pdf`):
+Supabase → Storage → `cvs` → that folder → delete the file. Nobody can reach
+it from the app, but it is someone's personal data, so don't leave it.
+
+**Never** put `SUPABASE_SERVICE_ROLE_KEY` on Vercel or in the frontend: it
+bypasses every Supabase access rule.
+
+### Checklist for deploying CV uploads (PR 11)
+
+Before merging:
+
+1. Supabase → Storage → **New bucket**: name `cvs`, **Public bucket off**.
+   In its settings, limit the file size to **5 MB** and the allowed MIME types
+   to **`application/pdf`** (a second guard behind the app's own checks).
+2. Render (the API service → Environment): `STORAGE_DRIVER=supabase`,
+   `SUPABASE_URL` (Project Settings → API → Project URL) and
+   `SUPABASE_SERVICE_ROLE_KEY`. `SUPABASE_STORAGE_BUCKET` only if the bucket
+   isn't called `cvs`.
+3. Apply migration 0006 (`docs/database-migrations.md`, "Applying a new
+   migration to production"): backup first, `--check`, `--dry-run`, `--yes`,
+   `--check`.
+
+After merging:
+
+1. With a **real** account (demo accounts can't upload), open **My CV** and
+   upload a small PDF: the text should appear below the list.
+2. **Download PDF**, then delete it; in Supabase → Storage → `cvs` the file
+   should be gone too.
+3. Try the demo: My CV shows the text-only sample CV and no upload box.
+
 ## After the fix
 
 1. Confirm that both URLs from the first check return ok.

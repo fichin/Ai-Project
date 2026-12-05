@@ -52,6 +52,34 @@ test('the visitor lands in a workspace that already has data', async () => {
   assert.ok(dashboard.recentActivity.length > 0)
 })
 
+// The sample CV is text only: it works everywhere a CV is used, but there is
+// no file behind it and nothing of a demo visitor reaches the storage bucket.
+test('the visitor has a text-only sample CV to read, correct and delete', async () => {
+  const visitor = await demoVisitor()
+
+  const list = (await visitor.request('GET', '/documents')).body
+  assert.equal(list.length, 1)
+  assert.equal(list[0].hasFile, false)
+  assert.equal(list[0].fileName, null)
+  assert.ok(list[0].textLength > 500, 'a believable CV, not a placeholder')
+
+  const sample = (await visitor.request('GET', `/documents/${list[0].id}`)).body
+  assert.match(sample.extractedText, /^Sam Rivera\nJunior Frontend Developer/)
+  assert.match(sample.extractedText, /React/)
+
+  const corrected = await visitor.request('PATCH', `/documents/${sample.id}`, {
+    extractedText: `${sample.extractedText}\nLanguages: English, Spanish`,
+  })
+  assert.equal(corrected.status, 200)
+
+  const file = await visitor.raw('GET', `/documents/${sample.id}/file`)
+  assert.equal(file.status, 404)
+  assert.equal((await file.json()).error, 'This CV has no file, only text.')
+
+  assert.equal((await visitor.request('DELETE', `/documents/${sample.id}`)).status, 204)
+  assert.deepEqual((await visitor.request('GET', '/documents')).body, [])
+})
+
 test("two visitors never see each other's data", async () => {
   const ada = await demoVisitor()
   const bob = await demoVisitor()

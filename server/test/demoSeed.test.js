@@ -21,6 +21,7 @@ const PER_USER = {
   notifications: 'SELECT count(*)::int AS n FROM notifications WHERE user_id = $1',
   jobPostings: 'SELECT count(*)::int AS n FROM job_postings WHERE user_id = $1',
   applications: 'SELECT count(*)::int AS n FROM applications WHERE user_id = $1',
+  documents: 'SELECT count(*)::int AS n FROM documents WHERE user_id = $1',
   applicationEvents:
     'SELECT count(*)::int AS n FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1',
 }
@@ -77,6 +78,7 @@ test('seeds every table for that user, and reports what it seeded', async () => 
     jobPostings: 8,
     applications: 8,
     applicationEvents: 19,
+    documents: 1,
   })
   assert.deepEqual(await countsFor(userId), summary)
 })
@@ -191,6 +193,7 @@ test('every seeded time is in the past, relative to when the seed ran', async ()
        UNION ALL SELECT updated_at FROM applications WHERE user_id = $1
        UNION ALL SELECT applied_at FROM applications WHERE user_id = $1
        UNION ALL SELECT e.created_at FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1
+       UNION ALL SELECT updated_at FROM documents WHERE user_id = $1
      ) times`,
     [userId],
   )
