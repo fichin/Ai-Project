@@ -134,6 +134,16 @@ export const env = {
   // Shared with the hourly GitHub Action that calls POST /api/internal/cleanup-demo.
   // Empty means the endpoint refuses everyone (see middleware/requireCleanupSecret.js).
   cleanupSecret: (process.env.CLEANUP_SECRET || '').trim(),
+  // Where uploaded CVs go (PR 11, services/storage). 'supabase' in
+  // production; anything else means the local disk, which production never
+  // uses (Render's disk is wiped on every deploy).
+  storageDriver: (process.env.STORAGE_DRIVER || '').trim().toLowerCase(),
+  supabaseUrl: (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+  // Bypasses every Supabase access rule: only ever on the server (Render),
+  // never in the frontend, never logged.
+  supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
+  supabaseStorageBucket: (process.env.SUPABASE_STORAGE_BUCKET || 'cvs').trim(),
+  localStorageDir: process.env.LOCAL_STORAGE_DIR || path.join(serverRoot, 'data', 'uploads'),
   // Cost caps independent of rate limiting above: rate limits bound how
   // *fast* a user can hit the API, these bound how *much* real AI-provider
   // quota the demo spends in total — a user staying well under the rate
