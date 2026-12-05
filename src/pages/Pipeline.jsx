@@ -101,7 +101,7 @@ function Pipeline() {
       <div className="pipeline-container">
         <div className="pipeline-header">
           <div>
-            <h1 className="page-title">Pipeline</h1>
+            <h1 className="page-title">Applications</h1>
             <p className="page-subtitle">Every job you're going for, from saved to signed.</p>
           </div>
           {hasLoaded && (

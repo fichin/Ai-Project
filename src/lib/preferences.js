@@ -19,7 +19,8 @@ export const DENSITY_OPTIONS = [
 
 export const LANDING_PAGE_OPTIONS = [
   { id: '/dashboard', label: 'Dashboard' },
-  { id: '/pipeline', label: 'Pipeline' },
+  // The id is the URL the server stores, so it stays /pipeline; only the name changed.
+  { id: '/pipeline', label: 'Applications' },
   { id: '/assistant', label: 'AI Assistant' },
   { id: '/agents', label: 'Agents' },
   { id: '/projects', label: 'Projects' },

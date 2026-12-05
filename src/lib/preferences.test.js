@@ -62,8 +62,10 @@ describe('defaults', () => {
     expect(DEFAULT_PREFERENCES.theme).toBe('dark')
   })
 
-  it('offers the Pipeline as a landing page, but Dashboard stays the default', () => {
-    expect(LANDING_PAGE_OPTIONS.map((o) => o.id)).toContain('/pipeline')
+  // Shown as "Applications", stored as '/pipeline' (the URL the server keeps).
+  it('offers Applications as a landing page, still stored as /pipeline; Dashboard stays the default', () => {
+    expect(LANDING_PAGE_OPTIONS.find((o) => o.id === '/pipeline')?.label).toBe('Applications')
+    expect(LANDING_PAGE_OPTIONS.some((o) => o.label === 'Pipeline')).toBe(false)
     expect(DEFAULT_PREFERENCES.defaultLandingPage).toBe('/dashboard')
   })
 

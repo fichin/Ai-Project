@@ -41,7 +41,7 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
 - **Screen reader support in the chat**: the message list is a polite live
   region (`role="log"`), so new replies are read out, and the typing
   indicator is announced as a status.
-- **A pipeline board for job applications** (`/pipeline`): one column per
+- **An Applications board** (`/pipeline`): one column per
   status (Saved to Withdrawn). Move a card by dragging it (mouse, touch with
   press-and-hold, or keyboard: Space, arrow keys, Space) or with its "Move
   to…" menu, the non-drag alternative WCAG 2.2 asks for. Moves are
@@ -81,7 +81,7 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 327 frontend tests (Vitest + React Testing Library) and
+- **Tests + CI**: 331 frontend tests (Vitest + React Testing Library) and
   269 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
