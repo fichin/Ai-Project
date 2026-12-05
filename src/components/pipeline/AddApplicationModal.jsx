@@ -69,13 +69,18 @@ function AddApplicationModal({ onClose, onSubmit }) {
         </label>
 
         <label className="application-form-field">
-          Link to the job ad <span className="application-form-optional">(optional)</span>
+          {/* One inline span, so the hint stays on the label's line (the label is a column). */}
+          <span>
+            Link to the job ad <span className="application-form-optional">(optional)</span>
+          </span>
           <input type="url" inputMode="url" value={fields.url} onChange={update('url')} placeholder="https://" maxLength={2000} />
         </label>
 
         <div className="application-form-row">
           <label className="application-form-field">
-            Location <span className="application-form-optional">(optional)</span>
+            <span>
+              Location <span className="application-form-optional">(optional)</span>
+            </span>
             <input type="text" value={fields.location} onChange={update('location')} maxLength={200} />
           </label>
 
