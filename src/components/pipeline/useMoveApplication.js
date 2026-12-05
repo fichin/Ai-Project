@@ -23,7 +23,10 @@ export function useMoveApplication() {
     mutationKey: MOVE_MUTATION_KEY,
     mutationFn: ({ application, status }) => updateApplicationRequest(application.id, { status }),
 
-    onMutate: ({ application, status }) => {
+    onMutate: async ({ application, status }) => {
+      // A refetch already on its way carries the list from before this move;
+      // cancel it, or it lands a moment later and puts the card back.
+      await queryClient.cancelQueries({ queryKey: APPLICATIONS_QUERY_KEY })
       queryClient.setQueryData(APPLICATIONS_QUERY_KEY, (list) => withStatus(list, application.id, status))
       return { previousStatus: application.status }
     },

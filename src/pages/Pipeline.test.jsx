@@ -30,7 +30,7 @@ function application(id, status, posting = {}, fields = {}) {
 
 function renderPipeline() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const utils = render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <MemoryRouter>
@@ -39,6 +39,7 @@ function renderPipeline() {
       </ToastProvider>
     </QueryClientProvider>,
   )
+  return { ...utils, queryClient }
 }
 
 function column(name) {
@@ -186,7 +187,9 @@ describe('Pipeline', () => {
 
       fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Interviewing' }))
 
-      expect(within(column('Interviewing')).getByText('Company 1')).toBeInTheDocument()
+      // onMutate first cancels any refetch (one await), then moves the card;
+      // the request is still unanswered here.
+      expect(await within(column('Interviewing')).findByText('Company 1')).toBeInTheDocument()
       expect(screen.getByRole('heading', { name: 'Applied 1' })).toBeInTheDocument()
       // TanStack sends the request a moment after onMutate; the card already moved.
       await waitFor(() => expect(updateApplicationRequest).toHaveBeenCalledWith(1, { status: 'interviewing' }))
@@ -202,7 +205,7 @@ describe('Pipeline', () => {
 
       fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Offer' }))
 
-      const trigger = within(column('Offer')).getByRole('button', { name: 'Move to… (Company 1)' })
+      const trigger = await within(column('Offer')).findByRole('button', { name: 'Move to… (Company 1)' })
       await waitFor(() => expect(document.activeElement).toBe(trigger))
     })
 
@@ -214,7 +217,7 @@ describe('Pipeline', () => {
       await screen.findByText('Northwind Labs')
 
       fireEvent.click(within(openMoveMenu('Northwind Labs')).getByRole('button', { name: 'Offer' }))
-      expect(within(column('Offer')).getByText('Northwind Labs')).toBeInTheDocument()
+      expect(await within(column('Offer')).findByText('Northwind Labs')).toBeInTheDocument()
 
       await act(async () => request.reject(new Error("Couldn't reach the server.")))
 
@@ -239,6 +242,35 @@ describe('Pipeline', () => {
 
       expect(within(column('Applied')).getByText('Company 1')).toBeInTheDocument()
       expect(within(column('Applied')).getByText('Company 2')).toBeInTheDocument()
+    })
+
+    // Like switching back to the tab: a refetch is already on its way with
+    // the list from before the move. It must not land on top of the move.
+    it('a refetch already in flight does not undo the move when it comes back', async () => {
+      const oldList = [application(1, 'applied')]
+      const refetch = deferred()
+      fetchApplications.mockResolvedValueOnce(oldList).mockReturnValueOnce(refetch.promise)
+      updateApplicationRequest.mockReturnValue(new Promise(() => {}))
+      const { queryClient } = renderPipeline()
+      await screen.findByText('Company 1')
+
+      act(() => {
+        queryClient.invalidateQueries({ queryKey: ['applications'] })
+      })
+      await waitFor(() => expect(fetchApplications).toHaveBeenCalledTimes(2))
+
+      fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Offer' }))
+      await waitFor(() => expect(within(column('Offer')).getByText('Company 1')).toBeInTheDocument())
+
+      await act(async () => refetch.resolve(oldList))
+      // TanStack delivers results on a short timer: wait until the refetch has
+      // really finished (or been cancelled) before looking, or this test
+      // would pass even when the old list lands on top of the move.
+      await waitFor(() => expect(queryClient.getQueryState(['applications']).fetchStatus).toBe('idle'))
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+
+      expect(within(column('Offer')).getByText('Company 1')).toBeInTheDocument()
+      expect(within(column('Applied')).queryByText('Company 1')).toBeNull()
     })
 
     it('refetches from the server only after the last move has finished', async () => {
