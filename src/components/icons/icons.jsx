@@ -11,6 +11,8 @@ export const ICONS = {
   chat: <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.4-4.2A8.5 8.5 0 1 1 21 11.5Z" />,
   // Three columns of different heights: the pipeline board.
   pipeline: <path d="M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z" />,
+  // A page with a folded corner and two lines of text: a document (My CV).
+  document: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5ZM14 3v5h5M9 13h6M9 17h6" />,
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />,
   bot: (
     <>

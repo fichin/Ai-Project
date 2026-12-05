@@ -8,7 +8,7 @@ function navigationLabels() {
 
 describe('command palette navigation', () => {
   it('offers Applications (not "Pipeline"), right after Dashboard', () => {
-    expect(navigationLabels()).toEqual(['Dashboard', 'Applications', 'AI Assistant', 'Agents', 'Projects', 'Settings'])
+    expect(navigationLabels()).toEqual(['Dashboard', 'Applications', 'My CV', 'AI Assistant', 'Agents', 'Projects', 'Settings'])
   })
 
   // The label changed, the URL didn't: /applications is not a route.
@@ -24,6 +24,7 @@ describe('command palette navigation', () => {
     expect(destinations).toEqual({
       Dashboard: '/dashboard',
       Applications: '/pipeline',
+      'My CV': '/cv',
       'AI Assistant': '/assistant',
       Agents: '/agents',
       Projects: '/projects',

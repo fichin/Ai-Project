@@ -10,6 +10,7 @@ export function getStaticCommandGroups({ navigate, onToggleSidebar, onOpenActivi
         { id: 'nav-dashboard', label: 'Dashboard', onSelect: () => navigate('/dashboard') },
         // Renamed for people; the URL stays /pipeline (there is no /applications route).
         { id: 'nav-applications', label: 'Applications', onSelect: () => navigate('/pipeline') },
+        { id: 'nav-cv', label: 'My CV', onSelect: () => navigate('/cv') },
         { id: 'nav-assistant', label: 'AI Assistant', onSelect: () => navigate('/assistant') },
         { id: 'nav-agents', label: 'Agents', onSelect: () => navigate('/agents') },
         { id: 'nav-projects', label: 'Projects', onSelect: () => navigate('/projects') },

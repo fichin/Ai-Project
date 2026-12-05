@@ -24,6 +24,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Agents = lazy(() => import('./pages/Agents'))
 const Pipeline = lazy(() => import('./pages/Pipeline'))
+const MyCv = lazy(() => import('./pages/MyCv'))
 const Projects = lazy(() => import('./pages/Projects'))
 const ProjectDetails = lazy(() => import('./pages/ProjectDetails'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -81,6 +82,14 @@ function App() {
                     element={
                       <Suspense fallback={<RoutePageFallback />}>
                         <Pipeline />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/cv"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <MyCv />
                       </Suspense>
                     }
                   />
