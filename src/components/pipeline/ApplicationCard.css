@@ -51,6 +51,34 @@
   font-weight: 600;
 }
 
+/* "Move to…" and Delete, side by side at the bottom of the card. */
+.application-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.application-card-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.application-card-delete:hover,
+.application-card-delete:focus-visible {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
 .application-card-link {
   align-self: flex-start;
   margin-top: 6px;

@@ -1,9 +1,10 @@
+import Button from '../Button'
 import Icon from '../icons/Icon'
 import './PipelineEmptyState.css'
 
-// No applications at all (a filter that matches nothing gets its own message
-// in a later step).
-function PipelineEmptyState() {
+// No applications at all (a filter that matches nothing has its own message,
+// see PipelineNoMatches).
+function PipelineEmptyState({ onAdd }) {
   return (
     <div className="pipeline-empty">
       <div className="pipeline-empty-icon" aria-hidden="true">
@@ -11,6 +12,9 @@ function PipelineEmptyState() {
       </div>
       <h2>Your pipeline is empty</h2>
       <p>Save a job you like, and it starts here. Move it along as you apply, interview and hear back.</p>
+      <Button variant="primary" onClick={onAdd}>
+        Add your first application
+      </Button>
     </div>
   )
 }

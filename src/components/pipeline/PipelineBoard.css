@@ -30,6 +30,7 @@
 
 .pipeline-column-heading {
   display: flex;
+  border-radius: 6px;
   align-items: center;
   justify-content: space-between;
   margin: 0;

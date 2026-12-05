@@ -12,6 +12,11 @@
 }
 
 .pipeline-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 20px;
   margin-bottom: 28px;
 }
 

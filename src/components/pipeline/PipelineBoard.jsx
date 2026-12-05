@@ -30,7 +30,7 @@ function collisionDetection(args) {
   return hits.length > 0 ? hits : rectIntersection(args)
 }
 
-function PipelineBoard({ applications, onMove }) {
+function PipelineBoard({ applications, onMove, onDelete }) {
   const [dragged, setDragged] = useState(null)
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: MOUSE_ACTIVATION }),
@@ -59,7 +59,13 @@ function PipelineBoard({ applications, onMove }) {
     >
       <div className="pipeline-board">
         {PIPELINE_STATUSES.map((status) => (
-          <PipelineColumn key={status.id} status={status} applications={groups[status.id]} onMove={onMove} />
+          <PipelineColumn
+            key={status.id}
+            status={status}
+            applications={groups[status.id]}
+            onMove={onMove}
+            onDelete={onDelete}
+          />
         ))}
       </div>
       {/* Drawn above the page, so the board's sideways scrolling can't clip it. */}

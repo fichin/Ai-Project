@@ -1,5 +1,6 @@
 import { useDraggable } from '@dnd-kit/core'
 import { formatDate } from '../../lib/formatDate'
+import Icon from '../icons/Icon'
 import MoveMenu from './MoveMenu'
 import './ApplicationCard.css'
 
@@ -33,7 +34,7 @@ export function CardPreview({ application }) {
   )
 }
 
-function ApplicationCard({ application, onMove }) {
+function ApplicationCard({ application, onMove, onDelete }) {
   const { jobPosting } = application
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: application.id,
@@ -79,7 +80,18 @@ function ApplicationCard({ application, onMove }) {
           </span>
         </a>
       )}
-      <MoveMenu application={application} onMove={onMove} />
+      <div className="application-card-actions">
+        <MoveMenu application={application} onMove={onMove} />
+        <button
+          type="button"
+          className="application-card-delete"
+          aria-label={`Delete ${jobPosting.company}`}
+          title="Delete"
+          onClick={() => onDelete(application)}
+        >
+          <Icon name="trash" size={14} />
+        </button>
+      </div>
     </article>
   )
 }

@@ -1,7 +1,5 @@
 .move-menu {
   position: relative;
-  align-self: flex-start;
-  margin-top: 8px;
 }
 
 .move-menu-trigger {

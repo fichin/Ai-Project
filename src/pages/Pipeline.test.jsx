@@ -4,7 +4,12 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Pipeline from './Pipeline'
 import { ToastProvider } from '../components/toast/ToastProvider'
-import { fetchApplications, updateApplicationRequest } from '../components/pipeline/applicationsApi'
+import {
+  createApplicationRequest,
+  deleteApplicationRequest,
+  fetchApplications,
+  updateApplicationRequest,
+} from '../components/pipeline/applicationsApi'
 
 // Only the requests are fake; the real query key stays (a full automock
 // would turn it into an empty array).
@@ -12,6 +17,8 @@ vi.mock('../components/pipeline/applicationsApi', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchApplications: vi.fn(),
   updateApplicationRequest: vi.fn(),
+  createApplicationRequest: vi.fn(),
+  deleteApplicationRequest: vi.fn(),
 }))
 
 function application(id, status, posting = {}, fields = {}) {
@@ -50,6 +57,8 @@ describe('Pipeline', () => {
   beforeEach(() => {
     fetchApplications.mockReset()
     updateApplicationRequest.mockReset()
+    createApplicationRequest.mockReset()
+    deleteApplicationRequest.mockReset()
   })
 
   it('shows six columns in pipeline order, each with its count', async () => {
@@ -200,6 +209,154 @@ describe('Pipeline', () => {
       renderPipeline()
       await screen.findByRole('heading', { name: 'Your pipeline is empty' })
       expect(screen.queryByRole('searchbox')).toBeNull()
+    })
+  })
+
+  describe('adding an application', () => {
+    // Only inside the form: the cards' "Delete Company 1" buttons also have
+    // "Company" in their names.
+    function fillIn(label, value) {
+      const field = within(screen.getByRole('dialog')).getByLabelText(label, { exact: false })
+      fireEvent.change(field, { target: { value } })
+    }
+
+    it('from the empty state: the form adds the card to the chosen column and confirms it', async () => {
+      fetchApplications.mockResolvedValue([])
+      createApplicationRequest.mockImplementation(async (fields) =>
+        application(7, fields.status, { company: fields.company, title: fields.title }),
+      )
+      renderPipeline()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Add your first application' }))
+      const dialog = screen.getByRole('dialog', { name: 'Add application' })
+      expect(within(dialog).getByLabelText('Company')).toHaveFocus()
+
+      fillIn('Company', '  Northwind Labs  ')
+      fillIn('Job title', 'Junior Frontend Developer')
+      fillIn('Link to the job ad', 'https://jobs.example.com/1')
+      fireEvent.change(within(dialog).getByLabelText('Column'), { target: { value: 'applied' } })
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Add application' }))
+
+      // The page was on the empty state, so the board itself appears now.
+      await waitFor(() => expect(within(column('Applied')).getByText('Northwind Labs')).toBeInTheDocument())
+      expect(createApplicationRequest).toHaveBeenCalledWith({
+        company: 'Northwind Labs',
+        title: 'Junior Frontend Developer',
+        url: 'https://jobs.example.com/1',
+        location: undefined,
+        seniority: undefined,
+        status: 'applied',
+      })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByText('Added Northwind Labs to Applied.')).toBeInTheDocument()
+    })
+
+    it('from the header on a full board, and the new card goes first in its column', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'saved')])
+      createApplicationRequest.mockResolvedValue(application(2, 'saved', { company: 'Newest Co' }))
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      fireEvent.click(screen.getByRole('button', { name: '+ Add application' }))
+      fillIn('Company', 'Newest Co')
+      fillIn('Job title', 'Frontend Developer')
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add application' }))
+
+      await waitFor(() =>
+        expect(within(column('Saved')).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+          'Newest Co',
+          'Company 1',
+        ]),
+      )
+    })
+
+    it('missing fields and a non-web link are explained, and nothing is sent', async () => {
+      fetchApplications.mockResolvedValue([])
+      renderPipeline()
+      fireEvent.click(await screen.findByRole('button', { name: 'Add your first application' }))
+      const dialog = screen.getByRole('dialog')
+      const add = within(dialog).getByRole('button', { name: 'Add application' })
+
+      fireEvent.click(add)
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Company is required.')
+
+      fillIn('Company', 'Acme')
+      fireEvent.click(add)
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Job title is required.')
+
+      fillIn('Job title', 'Developer')
+      fillIn('Link to the job ad', 'javascript:alert(1)')
+      fireEvent.click(add)
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('The link must be a full web address')
+      expect(createApplicationRequest).not.toHaveBeenCalled()
+    })
+
+    it("the server's refusal stays in the form, with what was typed", async () => {
+      fetchApplications.mockResolvedValue([])
+      createApplicationRequest.mockRejectedValue(
+        new Error('Demo accounts can track up to 30 applications. Create a free account to add more.'),
+      )
+      renderPipeline()
+      fireEvent.click(await screen.findByRole('button', { name: 'Add your first application' }))
+
+      fillIn('Company', 'Acme')
+      fillIn('Job title', 'Developer')
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add application' }))
+
+      const dialog = await screen.findByRole('dialog')
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Demo accounts can track up to 30 applications.')
+      expect(within(dialog).getByLabelText('Company')).toHaveValue('Acme')
+    })
+  })
+
+  describe('deleting an application', () => {
+    it('asks first, then removes the card, confirms it and puts focus on the column', async () => {
+      fetchApplications.mockResolvedValue([
+        application(1, 'applied', { company: 'Northwind Labs', title: 'Junior Frontend Developer' }),
+        application(2, 'applied'),
+      ])
+      deleteApplicationRequest.mockResolvedValue(null)
+      renderPipeline()
+      await screen.findByText('Northwind Labs')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Northwind Labs' }))
+      const dialog = screen.getByRole('dialog', { name: 'Delete application' })
+      expect(dialog).toHaveTextContent(
+        "Delete Northwind Labs (Junior Frontend Developer)? This removes the job, the application and its history. It can't be undone.",
+      )
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+      await waitFor(() => expect(screen.queryByText('Northwind Labs', { selector: 'h3' })).toBeNull())
+      expect(deleteApplicationRequest).toHaveBeenCalledWith(1)
+      expect(screen.getByRole('heading', { name: 'Applied 1' })).toBeInTheDocument()
+      expect(screen.getByText('Deleted Northwind Labs.')).toBeInTheDocument()
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Applied 1' })))
+    })
+
+    it('Cancel keeps the card and sends nothing', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'saved')])
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Company 1' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.getByText('Company 1')).toBeInTheDocument()
+      expect(deleteApplicationRequest).not.toHaveBeenCalled()
+    })
+
+    it('a failed delete keeps the card and shows the reason in the dialog', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'saved')])
+      deleteApplicationRequest.mockRejectedValue(new Error("Couldn't reach the server."))
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Delete Company 1' }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+      expect(await within(screen.getByRole('dialog')).findByText("Couldn't reach the server.")).toBeInTheDocument()
+      expect(within(column('Saved')).getByText('Company 1')).toBeInTheDocument()
     })
   })
 
