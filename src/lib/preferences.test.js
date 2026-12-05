@@ -7,7 +7,10 @@ import {
   rememberTheme,
   THEME_STORAGE_KEY,
 } from './preferences'
-import { DEFAULT_PREFERENCES as SERVER_DEFAULT_PREFERENCES } from '../../server/src/config/preferences.js'
+import {
+  DEFAULT_PREFERENCES as SERVER_DEFAULT_PREFERENCES,
+  LANDING_PAGES as SERVER_LANDING_PAGES,
+} from '../../server/src/config/preferences.js'
 
 afterEach(() => {
   const root = document.documentElement
@@ -62,6 +65,12 @@ describe('defaults', () => {
   it('offers the Pipeline as a landing page, but Dashboard stays the default', () => {
     expect(LANDING_PAGE_OPTIONS.map((o) => o.id)).toContain('/pipeline')
     expect(DEFAULT_PREFERENCES.defaultLandingPage).toBe('/dashboard')
+  })
+
+  // Settings sends the chosen id straight to PATCH /api/preferences; an id
+  // the server doesn't list is refused with a 400 and never saved.
+  it('offers exactly the landing pages the server accepts', () => {
+    expect(LANDING_PAGE_OPTIONS.map((o) => o.id)).toEqual(SERVER_LANDING_PAGES)
   })
 
   it('matches the server defaults exactly', () => {

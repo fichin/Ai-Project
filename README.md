@@ -73,8 +73,8 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 271 frontend tests (Vitest + React Testing Library) and
-  268 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 272 frontend tests (Vitest + React Testing Library) and
+  269 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
