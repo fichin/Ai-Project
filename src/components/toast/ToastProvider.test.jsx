@@ -38,6 +38,22 @@ afterEach(() => {
 })
 
 describe('ToastProvider', () => {
+  // A screen reader only announces changes inside a live region it already
+  // knows. A region born holding its first message is often read by nobody.
+  it('has both live regions in the page, empty, before any toast', () => {
+    renderPage()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
+  })
+
+  it('adds the first toast into the region that was already there', () => {
+    renderPage()
+    const region = screen.getByRole('status')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent('Saved.')
+  })
+
   it('shows a success message in the polite status region', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

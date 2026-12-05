@@ -60,21 +60,20 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
+      {/* Both regions are always in the page, empty at first: a screen reader
+          only announces changes inside a live region it already knows, so one
+          that appears together with its first message is often not read. */}
       <div className="toast-viewport">
-        {polite.length > 0 && (
-          <div className="toast-region" role="status" aria-live="polite">
-            {polite.map((toast) => (
-              <ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
-            ))}
-          </div>
-        )}
-        {urgent.length > 0 && (
-          <div className="toast-region" role="alert">
-            {urgent.map((toast) => (
-              <ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
-            ))}
-          </div>
-        )}
+        <div className="toast-region" role="status" aria-live="polite">
+          {polite.map((toast) => (
+            <ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
+          ))}
+        </div>
+        <div className="toast-region" role="alert">
+          {urgent.map((toast) => (
+            <ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
+          ))}
+        </div>
       </div>
     </ToastContext.Provider>
   )
