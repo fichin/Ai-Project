@@ -51,6 +51,31 @@ describe('CvDropzone', () => {
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
 
+  // A browser only allows a drop where dragenter AND dragover were cancelled
+  // (preventDefault); otherwise it opens the PDF itself and leaves the app.
+  // fireEvent returns false when a handler cancelled the event.
+  it('the zone accepts a dragged file: dragenter and dragover are both cancelled', () => {
+    render(<CvDropzone upload={vi.fn()} />)
+    const zone = screen.getByText('Drop your CV here')
+    const files = { dataTransfer: { types: ['Files'], files: [] } }
+    expect(fireEvent.dragEnter(zone, files)).toBe(false)
+    expect(fireEvent.dragOver(zone, files)).toBe(false)
+  })
+
+  it('a file dropped next to the zone is ignored, so the browser does not open it and leave the app', () => {
+    const upload = vi.fn()
+    render(<CvDropzone upload={upload} />)
+    const files = { dataTransfer: { types: ['Files'], files: [pdf()] } }
+    expect(fireEvent.dragOver(document.body, files)).toBe(false)
+    expect(fireEvent.drop(document.body, files)).toBe(false)
+    expect(upload).not.toHaveBeenCalled()
+  })
+
+  it('dragging text or a link elsewhere on the page is left alone', () => {
+    render(<CvDropzone upload={vi.fn()} />)
+    expect(fireEvent.dragOver(document.body, { dataTransfer: { types: ['text/plain'], files: [] } })).toBe(true)
+  })
+
   it('dropping a PDF on the zone uploads it too', () => {
     const { upload } = manualUpload()
     render(<CvDropzone upload={upload} />)

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Button from '../Button'
 import Icon from '../icons/Icon'
 import { isAbortError } from '../../lib/apiClient'
@@ -25,6 +25,21 @@ function CvDropzone({ onUploaded, disabled = false, upload = uploadCvRequest }) 
   const [error, setError] = useState(null)
   const controllerRef = useRef(null)
   const isUploading = progress !== null
+
+  // A file dropped next to the zone would otherwise be opened by the browser,
+  // leaving the app. While this page is open, a dragged FILE is ignored
+  // anywhere outside the zone; text and links still drag as usual.
+  useEffect(() => {
+    function ignoreFiles(event) {
+      if (event.dataTransfer?.types?.includes('Files')) event.preventDefault()
+    }
+    window.addEventListener('dragover', ignoreFiles)
+    window.addEventListener('drop', ignoreFiles)
+    return () => {
+      window.removeEventListener('dragover', ignoreFiles)
+      window.removeEventListener('drop', ignoreFiles)
+    }
+  }, [])
 
   async function start(file) {
     if (!file || disabled || isUploading) return
@@ -53,6 +68,13 @@ function CvDropzone({ onUploaded, disabled = false, upload = uploadCvRequest }) 
     if (!disabled) setIsDragging(true)
   }
 
+  // A browser only allows a drop where dragover is cancelled too (and keeps
+  // asking while the file moves); without this it opens the PDF itself.
+  function handleDragOver(event) {
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = disabled ? 'none' : 'copy'
+  }
+
   function handleDrop(event) {
     event.preventDefault()
     setIsDragging(false)
@@ -63,6 +85,7 @@ function CvDropzone({ onUploaded, disabled = false, upload = uploadCvRequest }) 
     <div
       className={`cv-dropzone ${isDragging ? 'cv-dropzone-active' : ''} ${disabled ? 'cv-dropzone-disabled' : ''}`}
       onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setIsDragging(false)
       }}
