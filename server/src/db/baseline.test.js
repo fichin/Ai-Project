@@ -10,6 +10,7 @@ const EXPECTED_TABLES = [
   'application_events',
   'applications',
   'conversations',
+  'documents',
   'email_verification_tokens',
   'job_postings',
   'messages',
@@ -75,7 +76,7 @@ test('a hand-built database: baseline records 0001 without running it, then migr
   await baseline(db, all)
   const result = await migrate(db, all)
 
-  assert.deepEqual(result.applied, ['0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql', '0005_applications.sql'])
+  assert.deepEqual(result.applied, ['0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql', '0005_applications.sql', '0006_documents.sql'])
   const { rows } = await db.query('SELECT count(*)::int AS n FROM users')
   assert.equal(rows[0].n, 1, 'existing data survived')
   assert.deepEqual(await tableNames(), EXPECTED_TABLES)
@@ -102,11 +103,12 @@ test('the documented rollback (every down file, newest first) returns to exactly
   const down = (name) => readFile(new URL(`../../migrations/down/${name}`, import.meta.url), 'utf8')
 
   await db.exec(`BEGIN;
+    ${await down('0006_documents.down.sql')}
     ${await down('0005_applications.down.sql')}
     ${await down('0004_demo_users.down.sql')}
     ${await down('0003_drop_dev_outbox_emails.down.sql')}
     ${await down('0002_timestamptz.down.sql')}
-    DELETE FROM schema_migrations WHERE name IN ('0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql', '0005_applications.sql');
+    DELETE FROM schema_migrations WHERE name IN ('0002_timestamptz.sql', '0003_drop_dev_outbox_emails.sql', '0004_demo_users.sql', '0005_applications.sql', '0006_documents.sql');
     COMMIT;`)
 
   const drift = compareSchemas(await expectedSchemaFor(all.slice(0, 1)), await describeSchema(db))
