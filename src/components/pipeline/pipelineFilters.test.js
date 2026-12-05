@@ -28,6 +28,13 @@ describe('filterApplications', () => {
     expect(ids(filterApplications(all, { search: 'frontend' }))).toEqual([1, 2, 3])
   })
 
+  // People type company names with a capital letter.
+  it('ignores upper and lower case in the search', () => {
+    expect(ids(filterApplications(all, { search: 'North' }))).toEqual([1])
+    expect(ids(filterApplications(all, { search: 'FRONTEND' }))).toEqual([1, 2, 3])
+    expect(ids(filterApplications(all, { search: 'quill & CO' }))).toEqual([3])
+  })
+
   it('ignores spaces around the search', () => {
     expect(ids(filterApplications(all, { search: '  acme  ' }))).toEqual([4])
   })

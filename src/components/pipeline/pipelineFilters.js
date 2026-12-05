@@ -11,7 +11,8 @@ export const SENIORITY_OPTIONS = [
 // Matches the company or the job title. A posting without a seniority only
 // shows under "All levels".
 export function filterApplications(applications, { search = '', seniority = 'all' } = {}) {
-  const query = search.trim()
+  // Both sides lower case: people type "North" for "Northwind Labs".
+  const query = search.trim().toLowerCase()
   return applications.filter(({ jobPosting }) => {
     const matchesSearch =
       query === '' ||
