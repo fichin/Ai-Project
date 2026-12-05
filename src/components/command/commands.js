@@ -8,7 +8,8 @@ export function getStaticCommandGroups({ navigate, onToggleSidebar, onOpenActivi
       label: 'Navigation',
       items: [
         { id: 'nav-dashboard', label: 'Dashboard', onSelect: () => navigate('/dashboard') },
-        { id: 'nav-applications', label: 'Applications', onSelect: () => navigate('/applications') },
+        // Renamed for people; the URL stays /pipeline (there is no /applications route).
+        { id: 'nav-applications', label: 'Applications', onSelect: () => navigate('/pipeline') },
         { id: 'nav-assistant', label: 'AI Assistant', onSelect: () => navigate('/assistant') },
         { id: 'nav-agents', label: 'Agents', onSelect: () => navigate('/agents') },
         { id: 'nav-projects', label: 'Projects', onSelect: () => navigate('/projects') },
