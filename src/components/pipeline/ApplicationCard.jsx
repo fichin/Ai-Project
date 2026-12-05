@@ -1,9 +1,10 @@
 import { formatDate } from '../../lib/formatDate'
+import MoveMenu from './MoveMenu'
 import './ApplicationCard.css'
 
 const SENIORITY_LABELS = { intern: 'Intern', junior: 'Junior', mid: 'Mid-level', senior: 'Senior', lead: 'Lead' }
 
-function ApplicationCard({ application }) {
+function ApplicationCard({ application, onMove }) {
   const { jobPosting, nextActionAt } = application
   const details = [jobPosting.location, SENIORITY_LABELS[jobPosting.seniority]].filter(Boolean).join(' · ')
   const nextAction = formatDate(nextActionAt, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -28,6 +29,7 @@ function ApplicationCard({ application }) {
           </span>
         </a>
       )}
+      <MoveMenu application={application} onMove={onMove} />
     </article>
   )
 }

@@ -1,15 +1,17 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, within, fireEvent } from '@testing-library/react'
+import { act, render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Pipeline from './Pipeline'
-import { fetchApplications } from '../components/pipeline/applicationsApi'
+import { ToastProvider } from '../components/toast/ToastProvider'
+import { fetchApplications, updateApplicationRequest } from '../components/pipeline/applicationsApi'
 
 // Only the requests are fake; the real query key stays (a full automock
 // would turn it into an empty array).
 vi.mock('../components/pipeline/applicationsApi', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchApplications: vi.fn(),
+  updateApplicationRequest: vi.fn(),
 }))
 
 function application(id, status, posting = {}, fields = {}) {
@@ -30,9 +32,11 @@ function renderPipeline() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <Pipeline />
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter>
+          <Pipeline />
+        </MemoryRouter>
+      </ToastProvider>
     </QueryClientProvider>,
   )
 }
@@ -44,6 +48,7 @@ function column(name) {
 describe('Pipeline', () => {
   beforeEach(() => {
     fetchApplications.mockReset()
+    updateApplicationRequest.mockReset()
   })
 
   it('shows six columns in pipeline order, each with its count', async () => {
@@ -129,10 +134,130 @@ describe('Pipeline', () => {
     renderPipeline()
 
     expect(screen.getByText('Loading applications...')).toBeInTheDocument()
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't reach the server.")
+    expect(await screen.findByText("Couldn't reach the server.")).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('Company 1')).toBeInTheDocument()
     expect(fetchApplications).toHaveBeenCalledTimes(2)
+  })
+
+  describe('moving a card with the "Move to…" menu', () => {
+    // A request we finish by hand, to look at the board while it's in flight.
+    function deferred() {
+      let resolve
+      let reject
+      const promise = new Promise((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+      return { promise, resolve, reject }
+    }
+
+    function openMoveMenu(company) {
+      fireEvent.click(screen.getByRole('button', { name: `Move to… (${company})` }))
+      return screen.getByRole('list', { name: `Move ${company} to` })
+    }
+
+    it('offers every other column, and Escape closes it with focus back on the button', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied')])
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      const menu = openMoveMenu('Company 1')
+      expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual([
+        'Saved',
+        'Interviewing',
+        'Offer',
+        'Rejected',
+        'Withdrawn',
+      ])
+
+      fireEvent.keyDown(within(menu).getByRole('button', { name: 'Offer' }), { key: 'Escape' })
+      expect(screen.queryByRole('list', { name: 'Move Company 1 to' })).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Move to… (Company 1)' }))
+    })
+
+    it('moves the card at once, before the server answers, and saves the new status', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied'), application(2, 'applied')])
+      const request = deferred()
+      updateApplicationRequest.mockReturnValue(request.promise)
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Interviewing' }))
+
+      expect(within(column('Interviewing')).getByText('Company 1')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Applied 1' })).toBeInTheDocument()
+      // TanStack sends the request a moment after onMutate; the card already moved.
+      await waitFor(() => expect(updateApplicationRequest).toHaveBeenCalledWith(1, { status: 'interviewing' }))
+
+      await act(async () => request.resolve({ ...application(1, 'interviewing') }))
+    })
+
+    it('keeps keyboard focus on the moved card', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied')])
+      updateApplicationRequest.mockReturnValue(new Promise(() => {}))
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Offer' }))
+
+      const trigger = within(column('Offer')).getByRole('button', { name: 'Move to… (Company 1)' })
+      await waitFor(() => expect(document.activeElement).toBe(trigger))
+    })
+
+    it('puts the card back and explains why when the server refuses', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied', { company: 'Northwind Labs' })])
+      const request = deferred()
+      updateApplicationRequest.mockReturnValue(request.promise)
+      renderPipeline()
+      await screen.findByText('Northwind Labs')
+
+      fireEvent.click(within(openMoveMenu('Northwind Labs')).getByRole('button', { name: 'Offer' }))
+      expect(within(column('Offer')).getByText('Northwind Labs')).toBeInTheDocument()
+
+      await act(async () => request.reject(new Error("Couldn't reach the server.")))
+
+      expect(within(column('Applied')).getByText('Northwind Labs')).toBeInTheDocument()
+      expect(within(column('Offer')).queryByText('Northwind Labs')).toBeNull()
+      expect(screen.getByText("Couldn't move Northwind Labs to Offer. Couldn't reach the server.")).toBeInTheDocument()
+      const trigger = within(column('Applied')).getByRole('button', { name: 'Move to… (Northwind Labs)' })
+      await waitFor(() => expect(document.activeElement).toBe(trigger))
+    })
+
+    it('a failed move puts back only its own card, not one moved in the meantime', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied'), application(2, 'saved')])
+      const first = deferred()
+      const second = deferred()
+      updateApplicationRequest.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+      renderPipeline()
+      await screen.findByText('Company 1')
+
+      fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Offer' }))
+      fireEvent.click(within(openMoveMenu('Company 2')).getByRole('button', { name: 'Applied' }))
+      await act(async () => first.reject(new Error('Server error.')))
+
+      expect(within(column('Applied')).getByText('Company 1')).toBeInTheDocument()
+      expect(within(column('Applied')).getByText('Company 2')).toBeInTheDocument()
+    })
+
+    it('refetches from the server only after the last move has finished', async () => {
+      fetchApplications.mockResolvedValue([application(1, 'applied'), application(2, 'saved')])
+      const first = deferred()
+      const second = deferred()
+      updateApplicationRequest.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+      renderPipeline()
+      await screen.findByText('Company 1')
+      expect(fetchApplications).toHaveBeenCalledTimes(1)
+
+      fireEvent.click(within(openMoveMenu('Company 1')).getByRole('button', { name: 'Offer' }))
+      fireEvent.click(within(openMoveMenu('Company 2')).getByRole('button', { name: 'Applied' }))
+
+      await act(async () => first.resolve(application(1, 'offer')))
+      expect(fetchApplications).toHaveBeenCalledTimes(1)
+
+      await act(async () => second.resolve(application(2, 'applied')))
+      await waitFor(() => expect(fetchApplications).toHaveBeenCalledTimes(2))
+    })
   })
 })
