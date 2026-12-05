@@ -10,7 +10,9 @@
 -- today; whoever builds account deletion must delete the files first.
 CREATE TABLE documents (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  user_id integer NOT NULL REFERENCES users (id),
+  -- CASCADE like every user table: deleting a user (the hourly demo cleanup)
+  -- must not fail because they have a document.
+  user_id integer NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   kind text NOT NULL DEFAULT 'cv' CHECK (kind IN ('cv')),
   -- The name the user's file had, for display only: never used as a path.
   file_name text CHECK (char_length(file_name) BETWEEN 1 AND 255),

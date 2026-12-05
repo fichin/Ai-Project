@@ -91,6 +91,35 @@ test('two documents can never point at the same stored file', async () => {
   await assert.rejects(addDocument(ada, fileFields({ storage_key: 'users/1/same.pdf' })), /documents_storage_key_key/)
 })
 
+// Every user table cascades. Without it, deleting a user who has a document
+// fails, and the hourly demo cleanup (one DELETE for all expired demo users)
+// would delete nobody once every demo user has a sample CV.
+test('deleting a user deletes their documents too', async () => {
+  const ada = await addUser('ada@example.com')
+  const bob = await addUser('bob@example.com')
+  await addDocument(ada, fileFields())
+  await addDocument(ada)
+  await addDocument(bob)
+
+  await db.query('DELETE FROM users WHERE id = $1', [ada])
+
+  const { rows } = await db.query('SELECT user_id FROM documents')
+  assert.deepEqual(rows, [{ user_id: bob }], "only Bob's document is left")
+})
+
+test('the demo cleanup still deletes expired demo users who have a document', async () => {
+  const { rows } = await db.query(
+    `INSERT INTO users (email, name, is_demo, expires_at)
+     VALUES ('demo-1@demo.invalid', 'Demo', true, now() - interval '1 minute') RETURNING id`,
+  )
+  await addDocument(rows[0].id, { extracted_text: 'Sample CV' })
+
+  const result = await db.query('DELETE FROM users WHERE is_demo AND expires_at <= now()')
+
+  assert.equal(result.affectedRows ?? result.rowCount, 1)
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM documents')).rows[0].n, 0)
+})
+
 test('the index serves "my documents, newest first"', async () => {
   const { rows } = await db.query(`SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_documents_user_id_created_at'`)
   assert.match(rows[0].indexdef, /\(user_id, created_at DESC\)$/)
