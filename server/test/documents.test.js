@@ -117,6 +117,25 @@ test('a broken PDF and one with too many pages are explained, and nothing is sto
   await assertNothingStored(before)
 })
 
+// The file is stored first, then the row. If the row fails (a dropped
+// connection, a refused CHECK), the stored file must go too: otherwise it is
+// an orphan holding someone's CV that nothing ever shows or deletes.
+test('if saving the row fails after the file was stored, the file is removed and the user gets a 500', async () => {
+  const before = await storedFiles()
+  await app.pool.query(`
+    CREATE FUNCTION refuse_document_insert() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'database refused the row'; END; $$;
+    CREATE TRIGGER refuse_document_insert BEFORE INSERT ON documents
+      FOR EACH ROW EXECUTE FUNCTION refuse_document_insert();`)
+  try {
+    const res = await user.upload('/documents', cv())
+    assert.equal(res.status, 500)
+    await assertNothingStored(before)
+  } finally {
+    await app.pool.query('DROP TRIGGER refuse_document_insert ON documents; DROP FUNCTION refuse_document_insert();')
+  }
+})
+
 test('a scanned CV (no text layer) is kept, with empty text the user can fill in', async () => {
   const res = await user.upload('/documents', cv({ bytes: makePdf([[]]) }))
   assert.equal(res.status, 201)

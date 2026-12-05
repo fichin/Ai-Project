@@ -137,12 +137,27 @@ router.post(
 
     const storageKey = newStorageKey(req.user.id)
     await req.storage.put(storageKey, file.buffer, 'application/pdf')
-    const document = await createDocument(req.user.id, {
-      fileName: displayName(file.originalname),
-      sizeBytes: file.size,
-      storageKey,
-      extractedText,
-    })
+    let document
+    try {
+      document = await createDocument(req.user.id, {
+        fileName: displayName(file.originalname),
+        sizeBytes: file.size,
+        storageKey,
+        extractedText,
+      })
+    } catch (error) {
+      // The file is stored but its row isn't: remove the file, or it stays in
+      // the bucket holding someone's CV with nothing pointing at it. If that
+      // fails too, report the key so it can be cleaned up by hand. Either way
+      // the original error goes on (the user gets the 500).
+      try {
+        await req.storage.remove(storageKey)
+      } catch (removeError) {
+        logger.error({ err: removeError, storageKey }, 'stored file not removed after its document insert failed')
+        reportError(removeError, { storageKey })
+      }
+      throw error
+    }
     res.status(201).json(toDocumentDto(document))
   }),
 )
