@@ -1,0 +1,38 @@
+.pipeline-page {
+  min-height: 100%;
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+/* Wider than the other pages: six columns need the room. */
+.pipeline-container {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 56px 40px 80px;
+}
+
+.pipeline-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 20px;
+  margin-bottom: 28px;
+}
+
+.pipeline-status-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 80px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .pipeline-container {
+    padding: 40px 20px 60px;
+  }
+}

@@ -8,6 +8,7 @@ export function getStaticCommandGroups({ navigate, onToggleSidebar, onOpenActivi
       label: 'Navigation',
       items: [
         { id: 'nav-dashboard', label: 'Dashboard', onSelect: () => navigate('/dashboard') },
+        { id: 'nav-pipeline', label: 'Pipeline', onSelect: () => navigate('/pipeline') },
         { id: 'nav-assistant', label: 'AI Assistant', onSelect: () => navigate('/assistant') },
         { id: 'nav-agents', label: 'Agents', onSelect: () => navigate('/agents') },
         { id: 'nav-projects', label: 'Projects', onSelect: () => navigate('/projects') },

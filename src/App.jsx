@@ -8,6 +8,7 @@ import RoutePageFallback from './components/RoutePageFallback'
 import { queryClient } from './lib/queryClient'
 import { AuthProvider } from './context/AuthProvider'
 import { PreferencesProvider } from './context/PreferencesProvider'
+import { ToastProvider } from './components/toast/ToastProvider'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -22,6 +23,7 @@ import ResetPassword from './pages/ResetPassword'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Agents = lazy(() => import('./pages/Agents'))
+const Pipeline = lazy(() => import('./pages/Pipeline'))
 const Projects = lazy(() => import('./pages/Projects'))
 const ProjectDetails = lazy(() => import('./pages/ProjectDetails'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -31,75 +33,85 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <PreferencesProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route element={<PublicLayout />}>
-                <Route path="/" element={<Home />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/verify-email" element={<VerifyEmail />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-              </Route>
+          <ToastProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/register" element={<Register />} />
+                  <Route path="/verify-email" element={<VerifyEmail />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/reset-password" element={<ResetPassword />} />
+                </Route>
 
-              <Route
-                element={
-                  <ProtectedRoute>
-                    <AppShell />
-                  </ProtectedRoute>
-                }
-              >
                 <Route
-                  path="/dashboard"
                   element={
-                    <Suspense fallback={<RoutePageFallback />}>
-                      <Dashboard />
-                    </Suspense>
+                    <ProtectedRoute>
+                      <AppShell />
+                    </ProtectedRoute>
                   }
-                />
-                <Route
-                  path="/assistant"
-                  element={
-                    <Suspense fallback={<RoutePageFallback />}>
-                      <Assistant />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/agents"
-                  element={
-                    <Suspense fallback={<RoutePageFallback />}>
-                      <Agents />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/projects"
-                  element={
-                    <Suspense fallback={<RoutePageFallback />}>
-                      <Projects />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/projects/:id"
-                  element={
-                    <Suspense fallback={<RoutePageFallback />}>
-                      <ProjectDetails />
-                    </Suspense>
-                  }
-                />
-                <Route
-                  path="/settings"
-                  element={
-                    <Suspense fallback={<RoutePageFallback />}>
-                      <Settings />
-                    </Suspense>
-                  }
-                />
-              </Route>
-            </Routes>
-          </BrowserRouter>
+                >
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <Dashboard />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/assistant"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <Assistant />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/agents"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <Agents />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/pipeline"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <Pipeline />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/projects"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <Projects />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/projects/:id"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <ProjectDetails />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <Suspense fallback={<RoutePageFallback />}>
+                        <Settings />
+                      </Suspense>
+                    }
+                  />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </ToastProvider>
         </PreferencesProvider>
       </AuthProvider>
     </QueryClientProvider>

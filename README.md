@@ -41,12 +41,20 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
 - **Screen reader support in the chat**: the message list is a polite live
   region (`role="log"`), so new replies are read out, and the typing
   indicator is announced as a status.
-- **Job applications (API; the board UI is next)**: job postings,
-  applications and an append-only status history in Postgres
-  (`/api/applications`). The database itself enforces the rules: one
-  application per posting, an application can only point at its owner's
-  posting (a composite foreign key), and a trigger refuses edits to the
-  history. Each index was checked with `EXPLAIN ANALYZE` on 50,000 rows.
+- **A pipeline board for job applications** (`/pipeline`): one column per
+  status (Saved to Withdrawn). Move a card by dragging it (mouse, touch with
+  press-and-hold, or keyboard: Space, arrow keys, Space) or with its "Move
+  to…" menu, the non-drag alternative WCAG 2.2 asks for. Moves are
+  optimistic: the card moves at once, and if the server refuses, only that
+  card goes back with an error toast. Search, a level filter, adding and
+  deleting applications, screen-reader announcements for every drag step,
+  and axe-core checks (WCAG A/AA) on every state of the page.
+- **Job applications in Postgres**: job postings, applications and an
+  append-only status history (`/api/applications`). The database itself
+  enforces the rules: one application per posting, an application can only
+  point at its owner's posting (a composite foreign key), and a trigger
+  refuses edits to the history. Each index was checked with
+  `EXPLAIN ANALYZE` on 50,000 rows.
 - **A private sandbox per demo visitor**: "Try the demo" creates a temporary
   account with seeded sample data in one transaction, signs the visitor in
   and shows a countdown banner. Demo accounts can't reset a password and are
@@ -73,8 +81,8 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 260 frontend tests (Vitest + React Testing Library) and
-  268 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 327 frontend tests (Vitest + React Testing Library) and
+  269 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -87,8 +95,10 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
 
 ## Not built yet
 
-- **No board for applications yet.** The API, schema and demo data are done;
-  the pipeline board UI comes next.
+- **An application's details can't be edited yet.** The board shows each
+  card's job, level, next action and link; editing notes and dates, and
+  seeing a card's history, come in a later PR (the API already supports
+  both).
 - **Agents don't do anything.** They are stored records (name, status,
   project) you can create, edit, search and delete. They don't run tasks or
   call the AI.

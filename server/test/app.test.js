@@ -66,6 +66,15 @@ test('theme: a new account starts dark, and a user who picks light keeps light',
   assert.equal((await user.request('GET', '/preferences')).body.theme, 'light')
 })
 
+test('preferences: every landing page in the sidebar can be saved, including the pipeline', async () => {
+  for (const page of ['/dashboard', '/pipeline', '/assistant', '/agents', '/projects', '/settings']) {
+    const res = await user.request('PATCH', '/preferences', { defaultLandingPage: page })
+    assert.equal(res.status, 200, page)
+    assert.equal(res.body.defaultLandingPage, page)
+  }
+  assert.equal((await user.request('PATCH', '/preferences', { defaultLandingPage: '/admin' })).status, 400)
+})
+
 test('theme: a demo visitor starts dark', async () => {
   const visitor = app.client()
   assert.equal((await visitor.request('POST', '/demo')).status, 201)

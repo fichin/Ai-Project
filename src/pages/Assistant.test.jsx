@@ -107,9 +107,12 @@ describe('Assistant — conversations query', () => {
     fetchConversationMessages.mockResolvedValueOnce([])
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    // "First chat" (in the sidebar) can render before the auto-select
-    // effect has run, so wait for the actual proof of auto-select — the
-    // messages fetch it triggers — rather than the list rendering alone.
+    // One visible step at a time, each with its own wait. A single wait for
+    // the messages fetch covered the whole chain (list loads -> auto-select
+    // effect -> select -> messages query) in one 1 s budget, which a busy CPU
+    // during the full suite could overrun even though the page was right.
+    expect(await screen.findByRole('button', { name: 'Delete First chat' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('First chat', { selector: '.chat-topbar-title' })).toBeInTheDocument())
     await waitFor(() =>
       expect(fetchConversationMessages).toHaveBeenCalledWith(conversation.id, expect.anything()),
     )
@@ -144,6 +147,9 @@ describe('Assistant — messages query', () => {
 
     const { unmount } = renderAssistant()
 
+    // Step by step, as above: the list, then the selection, then its fetch.
+    expect(await screen.findByRole('button', { name: 'Delete First chat' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('First chat', { selector: '.chat-topbar-title' })).toBeInTheDocument())
     await waitFor(() => expect(fetchConversationMessages).toHaveBeenCalled())
     const options = fetchConversationMessages.mock.calls[0][1]
     expect(options.signal.aborted).toBe(false)
