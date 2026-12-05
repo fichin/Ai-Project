@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { columnKeyboardCoordinates, dragAnnouncements, neighbourColumn, statusAfterDrop } from './pipelineDnd'
+import {
+  MOUSE_ACTIVATION,
+  TOUCH_ACTIVATION,
+  columnKeyboardCoordinates,
+  dragAnnouncements,
+  neighbourColumn,
+  statusAfterDrop,
+} from './pipelineDnd'
 
 const application = { id: 1, status: 'applied', jobPosting: { company: 'Northwind Labs' } }
 const active = { id: 1, data: { current: { application } } }
@@ -64,5 +71,21 @@ describe('what a screen reader hears', () => {
       'Northwind Labs was dropped where it was, in Applied.',
     )
     expect(dragAnnouncements.onDragCancel({ active })).toBe('Cancelled. Northwind Labs stays in Applied.')
+  })
+})
+
+// A real drag can't happen in jsdom, so these pin the settings that decide
+// when a press becomes a drag.
+describe('when a press becomes a drag', () => {
+  it('mouse: only after it moves a few pixels, so clicks inside a card still work', () => {
+    expect(MOUSE_ACTIVATION.distance).toBeGreaterThanOrEqual(5)
+  })
+
+  // On a phone the board scrolls sideways under the finger. A finger that
+  // lands on a card and swipes must scroll; only pressing and holding drags.
+  it('touch: only after pressing and holding, so a swipe still scrolls the board', () => {
+    expect(TOUCH_ACTIVATION?.delay).toBeGreaterThanOrEqual(200)
+    expect(TOUCH_ACTIVATION.delay).toBeLessThanOrEqual(500)
+    expect(TOUCH_ACTIVATION.tolerance).toBeGreaterThan(0)
   })
 })

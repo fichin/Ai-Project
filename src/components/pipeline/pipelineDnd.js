@@ -4,6 +4,14 @@ import { PIPELINE_STATUSES } from './pipelineStatuses'
 
 const COLUMN_IDS = PIPELINE_STATUSES.map((status) => status.id)
 
+// When a press becomes a drag. Mouse: after a few pixels, so clicking
+// "Move to…" or the job link inside a card still works.
+export const MOUSE_ACTIVATION = { distance: 6 }
+// Touch: only after pressing and holding. On a phone the board scrolls
+// sideways under the finger, so a quick swipe must scroll, not drag. The
+// tolerance lets a slightly shaky finger still count as holding still.
+export const TOUCH_ACTIVATION = { delay: 250, tolerance: 5 }
+
 function labelOf(statusId) {
   return PIPELINE_STATUSES.find((status) => status.id === statusId)?.label ?? statusId
 }

@@ -13,7 +13,14 @@ import {
 import PipelineColumn from './PipelineColumn'
 import { CardPreview } from './ApplicationCard'
 import { PIPELINE_STATUSES, groupByStatus } from './pipelineStatuses'
-import { columnKeyboardCoordinates, dragAnnouncements, dragInstructions, statusAfterDrop } from './pipelineDnd'
+import {
+  MOUSE_ACTIVATION,
+  TOUCH_ACTIVATION,
+  columnKeyboardCoordinates,
+  dragAnnouncements,
+  dragInstructions,
+  statusAfterDrop,
+} from './pipelineDnd'
 import './PipelineBoard.css'
 
 // The pointer decides when there is one; a keyboard drag has none, so fall
@@ -26,10 +33,8 @@ function collisionDetection(args) {
 function PipelineBoard({ applications, onMove }) {
   const [dragged, setDragged] = useState(null)
   const sensors = useSensors(
-    // A few pixels before a drag starts, so clicking "Move to…" or the job
-    // link inside a card still works.
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor),
+    useSensor(MouseSensor, { activationConstraint: MOUSE_ACTIVATION }),
+    useSensor(TouchSensor, { activationConstraint: TOUCH_ACTIVATION }),
     useSensor(KeyboardSensor, { coordinateGetter: columnKeyboardCoordinates }),
   )
   const groups = groupByStatus(applications)

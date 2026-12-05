@@ -5,6 +5,9 @@
   gap: 4px;
   padding: 14px 40px 14px 14px;
   cursor: grab;
+  /* With a press-and-hold drag: scrolling still works, only double-tap zoom
+     is off on the card (what dnd-kit recommends for a touch delay). */
+  touch-action: manipulation;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
