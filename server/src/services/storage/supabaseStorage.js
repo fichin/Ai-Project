@@ -45,8 +45,9 @@ export function createSupabaseStorage({ url, serviceRoleKey, bucket, fetchImpl =
       const response = await fetchImpl(`${base}/object/${bucket}/${encodeKey(key)}`, { method: 'DELETE', headers })
       if (!response.ok && response.status !== 404) await fail(response, 'delete')
     },
-    // expiresInSeconds: Supabase counts in seconds.
-    async createSignedUrl(key, expiresInSeconds) {
+    // expiresInSeconds: Supabase counts in seconds. downloadAs makes the
+    // browser save the file under that name instead of showing it.
+    async createSignedUrl(key, expiresInSeconds, { downloadAs } = {}) {
       const response = await fetchImpl(`${base}/object/sign/${bucket}/${encodeKey(key)}`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
@@ -54,7 +55,8 @@ export function createSupabaseStorage({ url, serviceRoleKey, bucket, fetchImpl =
       })
       if (!response.ok) await fail(response, 'signed link')
       const { signedURL } = await response.json()
-      return `${base}${signedURL}`
+      const download = downloadAs ? `&download=${encodeURIComponent(downloadAs)}` : ''
+      return `${base}${signedURL}${download}`
     },
   }
 }

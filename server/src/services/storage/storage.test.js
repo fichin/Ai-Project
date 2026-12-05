@@ -131,6 +131,10 @@ describe('Supabase driver', () => {
     assert.equal(last().url, '/storage/v1/object/sign/cvs/users/7/abc.pdf')
     assert.deepEqual(JSON.parse(last().body.toString()), { expiresIn: 60 })
     assert.equal(link, `${url}/storage/v1/object/sign/cvs/users/7/abc.pdf?token=t0k3n`)
+
+    nextResponse = { body: { signedURL: '/object/sign/cvs/users/7/abc.pdf?token=t0k3n' } }
+    const named = await storage().createSignedUrl('users/7/abc.pdf', 60, { downloadAs: 'Müller CV.pdf' })
+    assert.equal(named, `${url}/storage/v1/object/sign/cvs/users/7/abc.pdf?token=t0k3n&download=M%C3%BCller%20CV.pdf`)
   })
 
   test('each part of a key is encoded, so a slash can only mean "folder"', async () => {

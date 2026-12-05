@@ -15,3 +15,10 @@ export const MAX_NOTES_LENGTH = 5000
 // Anyone can get a demo account in one click, so it can't fill the database.
 // The seed's own applications count too.
 export const DEMO_MAX_APPLICATIONS = 30
+
+// Uploaded CVs (PR 11). The size matches the CHECK in migration 0006.
+export const MAX_CV_FILE_BYTES = 5 * 1024 * 1024
+export const MAX_CV_PAGES = 20
+export const MAX_CV_TEXT_LENGTH = 50_000
+export const MAX_DOCUMENTS_PER_USER = 5
+export const SIGNED_DOWNLOAD_SECONDS = 60
