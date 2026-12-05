@@ -39,6 +39,25 @@ describe('local driver', () => {
     await storage.remove('users/1/never-existed.pdf')
   })
 
+  // A text check like startsWith(root) would accept <root>-evil: same
+  // letters at the start, a different folder.
+  test('a sibling folder whose name starts like the root is outside too', async () => {
+    const sibling = `../${path.basename(rootDir)}-evil/x.pdf`
+    await assert.rejects(storage.put(sibling, PDF, 'application/pdf'), /escapes the storage folder/)
+    assert.equal((await readdir(path.dirname(rootDir))).includes(`${path.basename(rootDir)}-evil`), false)
+  })
+
+  test('a key that resolves to the storage folder itself is refused', async () => {
+    for (const key of ['', '.', 'users/..']) {
+      await assert.rejects(storage.read(key), /escapes the storage folder/, JSON.stringify(key))
+    }
+  })
+
+  test('a file name that merely starts with two dots is fine', async () => {
+    await storage.put('users/1/..notes.pdf', PDF, 'application/pdf')
+    assert.deepEqual(await storage.read('users/1/..notes.pdf'), PDF)
+  })
+
   test('a key can never leave the storage folder', async () => {
     await assert.rejects(storage.put('../outside.pdf', PDF, 'application/pdf'), /escapes the storage folder/)
     await assert.rejects(storage.read('users/../../etc/passwd'), /escapes the storage folder/)
