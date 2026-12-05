@@ -22,6 +22,7 @@ import ResetPassword from './pages/ResetPassword'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Agents = lazy(() => import('./pages/Agents'))
+const Pipeline = lazy(() => import('./pages/Pipeline'))
 const Projects = lazy(() => import('./pages/Projects'))
 const ProjectDetails = lazy(() => import('./pages/ProjectDetails'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -70,6 +71,14 @@ function App() {
                   element={
                     <Suspense fallback={<RoutePageFallback />}>
                       <Agents />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/pipeline"
+                  element={
+                    <Suspense fallback={<RoutePageFallback />}>
+                      <Pipeline />
                     </Suspense>
                   }
                 />

@@ -3,6 +3,7 @@ import {
   applyPreferencesToDocument,
   DEFAULT_PREFERENCES,
   forgetTheme,
+  LANDING_PAGE_OPTIONS,
   rememberTheme,
   THEME_STORAGE_KEY,
 } from './preferences'
@@ -56,6 +57,11 @@ describe('applyPreferencesToDocument', () => {
 describe('defaults', () => {
   it('starts in dark mode when nothing is saved', () => {
     expect(DEFAULT_PREFERENCES.theme).toBe('dark')
+  })
+
+  it('offers the Pipeline as a landing page, but Dashboard stays the default', () => {
+    expect(LANDING_PAGE_OPTIONS.map((o) => o.id)).toContain('/pipeline')
+    expect(DEFAULT_PREFERENCES.defaultLandingPage).toBe('/dashboard')
   })
 
   it('matches the server defaults exactly', () => {

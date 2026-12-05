@@ -1,0 +1,60 @@
+/* Six fixed-width columns; on a narrow screen the board scrolls sideways
+   (and snaps to a column) instead of squeezing the cards. */
+.pipeline-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x proximity;
+}
+
+.pipeline-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 160px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  scroll-snap-align: start;
+}
+
+.pipeline-column-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pipeline-column-count {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated-hover);
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pipeline-column-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pipeline-column-empty {
+  margin: 0;
+  padding: 18px 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  text-align: center;
+}

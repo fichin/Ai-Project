@@ -6,6 +6,7 @@ import './AppSidebar.css'
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+  { to: '/pipeline', label: 'Pipeline', icon: 'pipeline' },
   { to: '/assistant', label: 'AI Assistant', icon: 'chat' },
   { to: '/agents', label: 'Agents', icon: 'bot' },
   { to: '/projects', label: 'Projects', icon: 'folder' },

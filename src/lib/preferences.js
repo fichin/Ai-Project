@@ -19,6 +19,7 @@ export const DENSITY_OPTIONS = [
 
 export const LANDING_PAGE_OPTIONS = [
   { id: '/dashboard', label: 'Dashboard' },
+  { id: '/pipeline', label: 'Pipeline' },
   { id: '/assistant', label: 'AI Assistant' },
   { id: '/agents', label: 'Agents' },
   { id: '/projects', label: 'Projects' },

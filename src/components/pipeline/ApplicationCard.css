@@ -1,0 +1,59 @@
+.application-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  transition: border-color var(--transition-base) ease;
+}
+
+.application-card:hover {
+  border-color: var(--border-strong);
+}
+
+.application-card-company {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.application-card-title {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.application-card-details {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.application-card-next {
+  align-self: flex-start;
+  margin: 6px 0 0;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated-hover);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.application-card-next-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.application-card-link {
+  align-self: flex-start;
+  margin-top: 6px;
+  /* Not the accent colour: blue on a white card is about 3.3:1, below AA
+     for small text. The underline marks it as a link. */
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
