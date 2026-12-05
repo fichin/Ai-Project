@@ -142,6 +142,67 @@ describe('Pipeline', () => {
     expect(fetchApplications).toHaveBeenCalledTimes(2)
   })
 
+  describe('search and the level filter', () => {
+    const three = () => [
+      application(1, 'applied', { company: 'Northwind Labs', title: 'Junior Frontend Developer', seniority: 'junior' }),
+      application(2, 'applied', { company: 'Bluebird Health', title: 'Frontend Engineer', seniority: 'mid' }),
+      application(3, 'offer', { company: 'Quill & Co', title: 'Frontend Intern', seniority: 'intern' }),
+    ]
+
+    it('typing filters the board once typing pauses, and says how many are shown', async () => {
+      fetchApplications.mockResolvedValue(three())
+      renderPipeline()
+      await screen.findByText('Northwind Labs')
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search applications' }), { target: { value: 'north' } })
+      // Not yet: the board waits for typing to pause.
+      expect(screen.getByText('Bluebird Health')).toBeInTheDocument()
+
+      await waitFor(() => expect(screen.queryByText('Bluebird Health')).toBeNull())
+      expect(screen.getByText('Northwind Labs')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Applied 1' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Offer 0' })).toBeInTheDocument()
+      expect(screen.getByText('Showing 1 of 3 applications')).toBeInTheDocument()
+    })
+
+    it('the level filter shows only that level', async () => {
+      fetchApplications.mockResolvedValue(three())
+      renderPipeline()
+      await screen.findByText('Northwind Labs')
+
+      fireEvent.change(screen.getByRole('combobox', { name: 'Level' }), { target: { value: 'intern' } })
+
+      expect(screen.getByText('Quill & Co')).toBeInTheDocument()
+      expect(screen.queryByText('Northwind Labs')).toBeNull()
+      expect(screen.getByText('Showing 1 of 3 applications')).toBeInTheDocument()
+    })
+
+    it('when nothing matches: a clear message, and Clear filters brings everything back with focus in the search box', async () => {
+      fetchApplications.mockResolvedValue(three())
+      renderPipeline()
+      await screen.findByText('Northwind Labs')
+
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search applications' }), { target: { value: 'zzz' } })
+      expect(await screen.findByRole('heading', { name: 'No applications match' })).toBeInTheDocument()
+      expect(screen.queryByRole('region')).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+      expect(await screen.findByText('Bluebird Health')).toBeInTheDocument()
+      const search = screen.getByRole('searchbox', { name: 'Search applications' })
+      expect(search).toHaveValue('')
+      expect(document.activeElement).toBe(search)
+      expect(screen.queryByText(/Showing/)).toBeNull()
+    })
+
+    it('no toolbar on an empty pipeline: there is nothing to search', async () => {
+      fetchApplications.mockResolvedValue([])
+      renderPipeline()
+      await screen.findByRole('heading', { name: 'Your pipeline is empty' })
+      expect(screen.queryByRole('searchbox')).toBeNull()
+    })
+  })
+
   describe('moving a card with the "Move to…" menu', () => {
     // A request we finish by hand, to look at the board while it's in flight.
     function deferred() {

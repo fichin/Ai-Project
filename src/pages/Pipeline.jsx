@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Button from '../components/Button'
 import Footer from '../components/Footer'
 import PipelineBoard from '../components/pipeline/PipelineBoard'
 import PipelineEmptyState from '../components/pipeline/PipelineEmptyState'
+import PipelineNoMatches from '../components/pipeline/PipelineNoMatches'
+import PipelineToolbar from '../components/pipeline/PipelineToolbar'
+import { filterApplications } from '../components/pipeline/pipelineFilters'
+import { useDebounce } from '../hooks/useDebounce'
 import { APPLICATIONS_QUERY_KEY, fetchApplications } from '../components/pipeline/applicationsApi'
 import { useMoveApplication } from '../components/pipeline/useMoveApplication'
 import './Pipeline.css'
@@ -17,6 +21,25 @@ function Pipeline() {
   // isFetching flips, so show the loading message for that too.
   const isShowingLoadingState = isLoading || (Boolean(error) && isFetching)
   const moveMutation = useMoveApplication()
+
+  // The input updates at once; the board waits until typing pauses.
+  const [search, setSearch] = useState('')
+  const [seniority, setSeniority] = useState('all')
+  const debouncedSearch = useDebounce(search, 300)
+  const visibleApplications = useMemo(
+    () => filterApplications(applications, { search: debouncedSearch, seniority }),
+    [applications, debouncedSearch, seniority],
+  )
+  const isFiltered = debouncedSearch.trim() !== '' || seniority !== 'all'
+  const searchRef = useRef(null)
+
+  // "Clear filters" disappears once clicked, so put focus in the search box
+  // rather than letting it fall to <body>.
+  function handleClearFilters() {
+    setSearch('')
+    setSeniority('all')
+    searchRef.current?.focus()
+  }
 
   // A moved card is rendered in another column, so the control that had
   // focus is gone and focus falls to <body>. Put it back on the same control
@@ -62,7 +85,23 @@ function Pipeline() {
         ) : applications.length === 0 ? (
           <PipelineEmptyState />
         ) : (
-          <PipelineBoard applications={applications} onMove={handleMove} />
+          <>
+            <PipelineToolbar
+              search={search}
+              onSearchChange={setSearch}
+              seniority={seniority}
+              onSeniorityChange={setSeniority}
+              shown={visibleApplications.length}
+              total={applications.length}
+              isFiltered={isFiltered}
+              searchRef={searchRef}
+            />
+            {visibleApplications.length === 0 ? (
+              <PipelineNoMatches onClearFilters={handleClearFilters} />
+            ) : (
+              <PipelineBoard applications={visibleApplications} onMove={handleMove} />
+            )}
+          </>
         )}
       </div>
 
