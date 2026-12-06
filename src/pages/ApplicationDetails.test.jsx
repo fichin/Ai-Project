@@ -121,6 +121,19 @@ describe('Application page: job ad and fit check', () => {
     expect(screen.queryByText(/unsaved changes/)).toBeNull()
   })
 
+  // The server decides isOutdated: after a save the reports must be asked for again.
+  it('after saving a new job ad, the report shows as out of date', async () => {
+    fetchAnalyses.mockResolvedValueOnce([analysis()]).mockResolvedValue([analysis({ isOutdated: true })])
+    updateJobPostingRequest.mockResolvedValue({ id: 50, rawText: 'We need Vue.' })
+    renderPage()
+    await screen.findByRole('article', { name: /Fit score: 68/ })
+    expect(screen.queryByText(/This report is out of date/)).toBeNull()
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Paste the full job ad/ }), { target: { value: 'We need Vue.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save job ad' }))
+    expect(await screen.findByText(/This report is out of date/)).toBeInTheDocument()
+  })
+
   it('without job ad text, Check my fit is disabled and says why', async () => {
     fetchApplication.mockResolvedValue(application({ jobPosting: { ...application().jobPosting, rawText: null } }))
     renderPage()

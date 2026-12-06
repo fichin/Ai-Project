@@ -4,6 +4,7 @@ import Button from '../components/Button'
 import Footer from '../components/Footer'
 import JobAdEditor from '../components/analysis/JobAdEditor'
 import FitCheck from '../components/analysis/FitCheck'
+import { analysesQueryKey } from '../components/analysis/analysisApi'
 import { fetchApplication, updateJobPostingRequest } from '../components/pipeline/applicationsApi'
 import { PIPELINE_STATUSES } from '../components/pipeline/pipelineStatuses'
 import { useToast } from '../components/toast/useToast'
@@ -28,6 +29,8 @@ function ApplicationDetails() {
     mutationFn: (rawText) => updateJobPostingRequest(application.jobPosting.id, { rawText }),
     onSuccess: (posting) => {
       queryClient.setQueryData(detailKey, (current) => current && { ...current, jobPosting: { ...current.jobPosting, ...posting } })
+      // The server decides whether a report is out of date: ask again.
+      queryClient.invalidateQueries({ queryKey: analysesQueryKey(application.id) })
       showToast({ tone: 'success', message: 'Saved the job ad.' })
     },
   })
