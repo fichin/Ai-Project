@@ -210,7 +210,15 @@ describe('getAnalysisModel', () => {
     assert.equal(chosen.model, 'qwen/some-model')
   })
 
-  test('uses the offline mock without a key', () => {
-    assert.equal(getAnalysisModel({ groqApiKey: '', analysisModel: 'openai/gpt-oss-120b' }).model, 'mock')
+  test('uses the offline mock without a key, outside production only', () => {
+    assert.equal(getAnalysisModel({ nodeEnv: 'development', groqApiKey: '', analysisModel: 'openai/gpt-oss-120b' }).model, 'mock')
+    assert.equal(getAnalysisModel({ nodeEnv: 'test', groqApiKey: '' }).model, 'mock')
+  })
+
+  // Like getStorage (PR 11): production never falls back silently. A fake
+  // keyword report saved as "succeeded" would look like real AI to a user.
+  test('production without a Groq key has no model at all, never the mock', () => {
+    assert.equal(getAnalysisModel({ nodeEnv: 'production', groqApiKey: '', analysisModel: 'openai/gpt-oss-120b' }), null)
+    assert.equal(getAnalysisModel({ nodeEnv: 'production', groqApiKey: 'k', analysisModel: 'openai/gpt-oss-120b' }).model, 'openai/gpt-oss-120b')
   })
 })

@@ -13,7 +13,10 @@ export const MESSAGES = {
   invalidTwice: "The AI's answer didn't pass our checks, even on a second try. Try again.",
 }
 
-// Groq when a key is set (any environment), the offline mock otherwise.
+// Groq when a key is set (any environment); the offline mock in development
+// and tests; null in production without a key, so the route answers 503.
+// Production never falls back silently (like getStorage): a mock report
+// saved as "succeeded" would look like real AI to a user.
 export function getAnalysisModel(config = env) {
   if (config.groqApiKey) {
     return {
@@ -21,6 +24,7 @@ export function getAnalysisModel(config = env) {
       call: (request) => callGroqStructured({ apiKey: config.groqApiKey, model: config.analysisModel, ...request }),
     }
   }
+  if (config.nodeEnv === 'production') return null
   return { model: 'mock', call: callMockModel }
 }
 
