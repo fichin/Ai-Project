@@ -90,7 +90,7 @@ sign-up needed. It is deleted after
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
 - **Tests + CI**: 370 frontend tests (Vitest + React Testing Library) and
-  324 backend tests (`node:test`), including integration tests of the real
+  341 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
