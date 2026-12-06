@@ -10,6 +10,7 @@ import chatRoutes from './routes/chat.routes.js'
 import projectsRoutes from './routes/projects.routes.js'
 import applicationsRoutes from './routes/applications.routes.js'
 import documentsRoutes from './routes/documents.routes.js'
+import analysesRoutes from './routes/analyses.routes.js'
 import agentsRoutes from './routes/agents.routes.js'
 import conversationsRoutes from './routes/conversations.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
@@ -74,6 +75,7 @@ export function createApp({ log } = {}) {
   app.use('/api', requireAuth, projectsRoutes)
   app.use('/api', requireAuth, applicationsRoutes)
   app.use('/api', requireAuth, documentsRoutes)
+  app.use('/api', requireAuth, analysesRoutes)
   app.use('/api', requireAuth, agentsRoutes)
   app.use('/api', requireAuth, conversationsRoutes)
   app.use('/api', requireAuth, dashboardRoutes)

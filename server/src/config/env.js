@@ -126,6 +126,13 @@ export const env = {
     },
     // Every POST /demo creates a user and about 30 rows of sample data, so
     // one script must not be able to fill the 50 demo slots on its own.
+    // Fit analyses, per user: a few a minute is plenty for a person and keeps
+    // a script from hammering Groq with calls the daily cap doesn't count
+    // (ones Groq turns away with a 429).
+    analysis: {
+      windowMs: minutes(intEnv('ANALYSIS_RATE_LIMIT_WINDOW_MINUTES', 1)),
+      max: intEnv('ANALYSIS_RATE_LIMIT_MAX', 5),
+    },
     demo: {
       windowMs: minutes(intEnv('DEMO_RATE_LIMIT_WINDOW_MINUTES', 60)),
       max: intEnv('DEMO_RATE_LIMIT_MAX', 5),
@@ -155,6 +162,8 @@ export const env = {
   aiUsageCaps: {
     maxConversationsPerUser: intEnv('MAX_CONVERSATIONS_PER_USER', 5),
     maxAiMessagesPerUserPerDay: intEnv('MAX_AI_MESSAGES_PER_USER_PER_DAY', 30),
+    // CV-to-job fit analyses (PR 12); also counted in maxAiCallsPerDay.
+    maxAnalysesPerUserPerDay: intEnv('MAX_ANALYSES_PER_USER_PER_DAY', 10),
     // Global kill switch, because a burst of new signups could get past the
     // per-user caps and run up a day's AI bill.
     maxAiCallsPerDay: intEnv('MAX_AI_CALLS_PER_DAY', 300),
@@ -164,6 +173,8 @@ export const env = {
     demo: {
       maxConversationsPerUser: intEnv('DEMO_MAX_CONVERSATIONS_PER_USER', 4),
       maxAiMessagesPerUserPerDay: intEnv('DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY', 10),
+      // Every live analysis is a real AI call; the seeded report shows the rest.
+      maxAnalysesPerUserPerDay: intEnv('DEMO_MAX_ANALYSES_PER_USER_PER_DAY', 2),
     },
   },
 }

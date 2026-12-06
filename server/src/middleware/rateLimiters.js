@@ -125,6 +125,15 @@ export const chatLimiter = rateLimit({
   handler: jsonRateLimitHandler('Too many messages sent. Please slow down and try again shortly.'),
 })
 
+// Same idea as chatLimiter: keyed by the signed-in user, mounted after requireAuth.
+export const analysisLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: env.rateLimits.analysis.windowMs,
+  max: env.rateLimits.analysis.max,
+  keyGenerator: (req) => String(req.user.id),
+  handler: jsonRateLimitHandler('Too many fit analyses started. Please wait a minute and try again.'),
+})
+
 // Keyed by req.ip like the login limiter: the visitor has no account yet.
 // Mounted before any database work, so a flood is turned away cheaply.
 // The counts live in this process's memory: a restart (every Render deploy)
