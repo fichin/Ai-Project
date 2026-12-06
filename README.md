@@ -3,8 +3,8 @@
 [![CI](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml)
 
 A full-stack React + Express + Postgres workspace for tracking job
-applications, projects and agents, with an AI assistant chat. In production the chat runs on Anthropic
-Claude.
+applications, projects and agents, with an AI assistant chat and a CV fit
+check. In production both run on Groq's free tier.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
 Click **Try the demo** on the login page: you get your own workspace with
@@ -20,7 +20,7 @@ sign-up needed. It is deleted after
 >
 > The live demo has usage limits (open conversations, replies per
 > conversation, AI messages per user per day, and a global daily cap) to
-> bound the cost of the paid AI key; a message appears in the chat when a
+> stay within the free AI quota; a message appears in the chat when a
 > limit is hit. Demo accounts have stricter ones: 4 conversations (the 2
 > sample ones count), 10 AI replies a day, 2 live CV fit checks a day,
 > 30 tracked applications, 5 new demos per network per hour, and at most
@@ -28,10 +28,12 @@ sign-up needed. It is deleted after
 
 ## Features
 
-- **AI assistant chat**: Anthropic Claude when `ANTHROPIC_API_KEY` is set.
-  Groq is used only when that key is missing and `GROQ_API_KEY` is set; there
-  is no runtime fallback, so if Anthropic fails the chat shows an error. With
-  neither key, a mock provider answers, and the chat says it's simulated.
+- **AI assistant chat**: Groq (`GROQ_MODEL`, default `openai/gpt-oss-20b`)
+  in production. The code still supports Anthropic Claude: if
+  `ANTHROPIC_API_KEY` is set it takes priority over Groq (there is no runtime
+  fallback between them, so if the chosen provider fails the chat shows an
+  error). With neither key, a mock provider answers, and the chat says it's
+  simulated.
 - **Chat memory**: each request sends the earlier turns of the conversation,
   trimmed to a character budget (`MAX_HISTORY_CHARS`) so cost per call stays
   bounded. The user message and the AI reply are saved in one database
@@ -137,9 +139,9 @@ sign-up needed. It is deleted after
 - **Email:** Resend (verification/reset links), with a local outbox for
   development (`GET /api/dev/outbox`)
 - **Observability:** pino structured logs, Sentry error tracking
-- **AI:** the chat uses Anthropic Claude when `ANTHROPIC_API_KEY` is set,
-  else Groq; the CV fit check always uses Groq (strict structured outputs);
-  mock models for local development
+- **AI:** Groq in production, for the chat and the CV fit check (strict
+  structured outputs); the chat can use Anthropic Claude instead if
+  `ANTHROPIC_API_KEY` is set; mock models for local development
 - **Testing/CI:** Vitest, React Testing Library, `node:test`, GitHub Actions
 - **Design:** UI designed with [pen.dev](https://www.pen.dev/) (via its MCP tool)
 

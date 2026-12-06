@@ -226,7 +226,7 @@ the key (Render → API service → Environment) and redeploy.
 
 **"AI is busy, try again in a minute."** Groq answered 429: the free tier's
 per-minute limits (about 30 requests and 8,000 tokens a minute, shared with
-the chat if it runs on Groq). The check is saved as failed with no tokens,
+the chat, which runs on Groq too). The check is saved as failed with no tokens,
 so it uses up neither the user's daily checks nor the site budget. Nothing
 to fix unless it happens all day; then see how many checks run (below) or
 lower the caps.
@@ -267,9 +267,10 @@ Before merging:
 
 1. Render (API service → Environment): check that **`GROQ_API_KEY`** is set.
    Without it the fit check answers 503 (see above).
-2. While there, note whether **`ANTHROPIC_API_KEY`** is set too: if it is, the
-   chat runs on paid Anthropic, not free Groq. That is a separate decision;
-   the fit check uses Groq either way.
+2. Done on 2026-12-06: `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` were
+   removed from Render, so the chat runs on Groq too (with `GROQ_MODEL`).
+   Setting `ANTHROPIC_API_KEY` again would move the chat back to paid
+   Anthropic; the fit check uses Groq either way.
 3. Optional: `ANALYSIS_MODEL`, `MAX_ANALYSES_PER_USER_PER_DAY` (10),
    `DEMO_MAX_ANALYSES_PER_USER_PER_DAY` (2), `ANALYSIS_RATE_LIMIT_MAX` (5)
    and `ANALYSIS_RATE_LIMIT_WINDOW_MINUTES` (1). The defaults are the agreed
