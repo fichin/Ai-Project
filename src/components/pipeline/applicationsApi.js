@@ -9,6 +9,20 @@ export function fetchApplications(options) {
   return apiRequest('/api/applications', options)
 }
 
+// One application, with the full job ad text and its history.
+export function fetchApplication(id, options) {
+  return apiRequest(`/api/applications/${id}`, options)
+}
+
+// The posting's own fields (company, title, the job ad text...).
+export function updateJobPostingRequest(id, fields) {
+  return apiRequest(`/api/job-postings/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(fields),
+  })
+}
+
 export function createApplicationRequest(fields) {
   return apiRequest('/api/applications', {
     method: 'POST',

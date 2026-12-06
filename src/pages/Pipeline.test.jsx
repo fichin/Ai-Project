@@ -134,7 +134,16 @@ describe('Pipeline', () => {
 
     const card = (await screen.findByRole('heading', { name: 'Company 1' })).closest('article')
     expect(within(card).queryByText(/Next:/)).toBeNull()
-    expect(within(card).queryByRole('link')).toBeNull()
+    expect(within(card).queryByRole('link', { name: /View job ad/ })).toBeNull()
+  })
+
+  it("every card links to the application's page (job ad and fit check)", async () => {
+    fetchApplications.mockResolvedValue([application(1, 'saved')])
+    renderPipeline()
+
+    const card = (await screen.findByRole('heading', { name: 'Company 1' })).closest('article')
+    const link = within(card).getByRole('link', { name: /^Job ad and fit check for .* at Company 1$/ })
+    expect(link).toHaveAttribute('href', '/pipeline/1')
   })
 
   it('shows the empty state when there are no applications at all', async () => {
