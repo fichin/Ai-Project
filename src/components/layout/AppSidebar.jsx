@@ -6,7 +6,9 @@ import './AppSidebar.css'
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { to: '/pipeline', label: 'Pipeline', icon: 'pipeline' },
+  // Called "Applications" for people; the URL stays /pipeline so old links work.
+  { to: '/pipeline', label: 'Applications', icon: 'pipeline' },
+  { to: '/cv', label: 'My CV', icon: 'document' },
   { to: '/assistant', label: 'AI Assistant', icon: 'chat' },
   { to: '/agents', label: 'Agents', icon: 'bot' },
   { to: '/projects', label: 'Projects', icon: 'folder' },

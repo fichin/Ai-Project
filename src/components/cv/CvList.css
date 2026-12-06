@@ -1,0 +1,96 @@
+.cv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.cv-list-item-selected {
+  border-color: var(--accent-current);
+}
+
+.cv-list-text {
+  min-width: 0;
+}
+
+.cv-list-name {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cv-list-name:hover,
+.cv-list-name[aria-current='true'] {
+  text-decoration-color: currentColor;
+}
+
+.cv-list-meta {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.cv-list-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Not the accent colour, for contrast on a light card (see ApplicationCard). */
+.cv-list-download {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cv-list-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.cv-list-delete:hover,
+.cv-list-delete:focus-visible {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+@media (max-width: 520px) {
+  .cv-list-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

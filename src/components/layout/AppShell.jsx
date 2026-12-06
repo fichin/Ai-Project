@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import AppSidebar from './AppSidebar'
 import DemoBanner from './DemoBanner'
@@ -19,6 +19,27 @@ function AppShell() {
   const { logout } = useAuth()
   const { preferences, updatePreferences } = usePreferences()
   const navigate = useNavigate()
+  const topbarRef = useRef(null)
+
+  // Toasts appear just below the header (Toast.css reads this). Its height
+  // isn't fixed: a demo visitor has a banner above the top bar, which moves
+  // the top bar down without resizing it, so the banner is watched too.
+  useEffect(() => {
+    const topbar = topbarRef.current
+    if (!topbar) return undefined
+    const root = document.documentElement
+    const publish = () => root.style.setProperty('--app-header-bottom', `${Math.round(topbar.getBoundingClientRect().bottom)}px`)
+    publish()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish)
+    observer?.observe(topbar)
+    if (topbar.previousElementSibling) observer?.observe(topbar.previousElementSibling)
+    window.addEventListener('resize', publish)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', publish)
+      root.style.removeProperty('--app-header-bottom')
+    }
+  }, [])
 
   async function handleLogout() {
     setIsSidebarOpen(false)
@@ -62,7 +83,7 @@ function AppShell() {
 
       <div className="app-main">
         <DemoBanner />
-        <header className="app-topbar">
+        <header className="app-topbar" ref={topbarRef}>
           <button
             className="app-topbar-toggle"
             aria-label="Open navigation menu"

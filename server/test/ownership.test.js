@@ -1,6 +1,7 @@
 // One user must never read, change or delete another user's data. The answer
 // is 404, not 403: a 403 would confirm that the id exists.
 import { startTestApp } from './helpers/app.js'
+import { makePdf } from './helpers/pdf.js'
 import { test, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -96,12 +97,28 @@ test("applications: Bob gets 404 for Ada's application and job posting, and they
   assert.equal(untouched.events.length, 1)
 })
 
+test("documents: Bob gets 404 for Ada's CV, its text and its file, and nothing changes", async () => {
+  const { body: cv } = await ada.upload('/documents', { bytes: makePdf([['Ada secret CV']]), name: 'ada.pdf' })
+
+  assert.equal((await bob.request('GET', `/documents/${cv.id}`)).status, 404)
+  assert.equal((await bob.request('PATCH', `/documents/${cv.id}`, { extractedText: 'pwned' })).status, 404)
+  assert.equal((await bob.raw('GET', `/documents/${cv.id}/file`)).status, 404)
+  assert.equal((await bob.request('DELETE', `/documents/${cv.id}`)).status, 404)
+  assert.deepEqual((await bob.request('GET', '/documents')).body, [])
+
+  const untouched = (await ada.request('GET', `/documents/${cv.id}`)).body
+  assert.equal(untouched.extractedText, 'Ada secret CV')
+  assert.equal((await ada.raw('GET', `/documents/${cv.id}/file`)).status, 200)
+})
+
 test('every protected route refuses a request without a session', async () => {
   const anonymous = app.client()
-  for (const path of ['/applications', '/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity']) {
+  for (const path of ['/applications', '/documents', '/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity']) {
     assert.equal((await anonymous.request('GET', path)).status, 401, path)
   }
   assert.equal((await anonymous.request('POST', '/chat', { message: 'hi' })).status, 401)
   assert.equal((await anonymous.request('POST', '/applications', { company: 'x', title: 'y' })).status, 401)
   assert.equal((await anonymous.request('PATCH', '/job-postings/1', { title: 'y' })).status, 401)
+  assert.equal((await anonymous.upload('/documents', { bytes: makePdf() })).status, 401)
+  assert.equal((await anonymous.raw('GET', '/documents/1/file')).status, 401)
 })

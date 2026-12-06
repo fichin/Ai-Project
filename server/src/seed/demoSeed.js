@@ -1,5 +1,5 @@
 // Sample data for a new demo visitor: what a few weeks of real use looks like.
-// Later PRs add their own data here (a CV in PR 11, an analysis in PR 12).
+// Later PRs add their own data here (an analysis in PR 12).
 //
 // Times are "days and hours before the seed runs", so the data always looks
 // recent. Every message is more than a day old on purpose: the AI caps count
@@ -249,6 +249,41 @@ Nice to have: experience with TanStack Query and GitHub Actions.`,
   },
 ]
 
+// The sample CV: text only (no file), because demo visitors can't upload and
+// nothing of theirs should ever reach the storage bucket. A made-up junior
+// frontend developer, matching the jobs above, so the CV-to-job analysis
+// (PR 12) has something real to compare.
+const SAMPLE_CV = {
+  at: [13, 6],
+  text: `Sam Rivera
+Junior Frontend Developer · Remote (EU) · sam.rivera@example.com
+
+SUMMARY
+Self-taught frontend developer who builds accessible, well-tested React apps. Looking for a first role in a product team.
+
+SKILLS
+Languages: JavaScript, TypeScript, HTML, CSS
+Frameworks: React, React Router, TanStack Query, Express
+Testing: Vitest, React Testing Library, node:test
+Tools: Git, GitHub Actions, Vite, PostgreSQL
+
+PROJECTS
+Job-hunt tracker (React, Express, PostgreSQL)
+- Kanban board with keyboard and screen-reader support, optimistic updates and rollback.
+- 300+ automated tests running in CI on every pull request.
+
+Accessible recipe finder (React, TypeScript)
+- Searchable list with debounced input; passes axe checks in light and dark mode.
+
+EXPERIENCE
+Volunteer web developer, local food bank (2025-2026)
+- Rebuilt the volunteer sign-up page; cut form errors by adding clear inline validation.
+
+EDUCATION
+Frontend development course, 2025 (certificate)
+B.A. in Graphic Design, 2022`,
+}
+
 const HOUR = 60 * 60 * 1000
 
 function ago(now, [days, hours]) {
@@ -417,6 +452,14 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     applicationEvents,
   )
 
+  const documents = await insertMany(
+    client,
+    'documents',
+    { user_id: 'int', extracted_text: 'text', created_at: 'timestamptz', updated_at: 'timestamptz' },
+    [{ user_id: userId, extracted_text: SAMPLE_CV.text, created_at: ago(now, SAMPLE_CV.at), updated_at: ago(now, SAMPLE_CV.at) }],
+    'id',
+  )
+
   // The same events the routes log when a user creates or changes things.
   const events = [
     ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
@@ -444,5 +487,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     jobPostings: postings.length,
     applications: applications.length,
     applicationEvents: applicationEvents.length,
+    documents: documents.length,
   }
 }

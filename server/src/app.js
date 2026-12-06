@@ -9,6 +9,7 @@ import internalRoutes from './routes/internal.routes.js'
 import chatRoutes from './routes/chat.routes.js'
 import projectsRoutes from './routes/projects.routes.js'
 import applicationsRoutes from './routes/applications.routes.js'
+import documentsRoutes from './routes/documents.routes.js'
 import agentsRoutes from './routes/agents.routes.js'
 import conversationsRoutes from './routes/conversations.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
@@ -49,6 +50,9 @@ export function createApp({ log } = {}) {
   // ASCII (Cyrillic, for example) takes 2-3 bytes in JSON. This parser runs
   // first for these paths; the global one then sees the body already parsed.
   app.use(['/api/applications', '/api/job-postings'], express.json({ limit: '100kb' }))
+  // A CV's text: up to 50,000 characters, so up to about 150 KB of JSON.
+  // (Uploads themselves are multipart; multer reads those, with its own limit.)
+  app.use('/api/documents', express.json({ limit: '200kb' }))
   app.use(express.json({ limit: '20kb' }))
 
   app.use('/api', healthRoutes)
@@ -69,6 +73,7 @@ export function createApp({ log } = {}) {
   app.use('/api', requireAuth, chatRoutes)
   app.use('/api', requireAuth, projectsRoutes)
   app.use('/api', requireAuth, applicationsRoutes)
+  app.use('/api', requireAuth, documentsRoutes)
   app.use('/api', requireAuth, agentsRoutes)
   app.use('/api', requireAuth, conversationsRoutes)
   app.use('/api', requireAuth, dashboardRoutes)

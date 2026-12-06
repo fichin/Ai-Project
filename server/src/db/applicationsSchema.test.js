@@ -211,6 +211,9 @@ test('the drift check notices a dropped trigger or a function body changed by ha
 })
 
 test('the down file returns the schema to exactly 0004 and keeps the users', async () => {
+  // Start from exactly 0005: later migrations have their own down files.
+  await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')
+  await migrate(db, all.filter((m) => m.name <= '0005_applications.sql'))
   const ada = await addUser('ada@example.com')
   await addEvent(await addApplication(ada, await addPosting(ada)), null, 'saved')
   const down = await readFile(new URL('../../migrations/down/0005_applications.down.sql', import.meta.url), 'utf8')

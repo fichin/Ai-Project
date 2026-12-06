@@ -1,5 +1,5 @@
 // First import on purpose: it sets process.env before src/config/env.js runs.
-import { OUTBOX_PATH } from './env.js'
+import { OUTBOX_PATH, UPLOADS_DIR } from './env.js'
 import { once } from 'node:events'
 import { rm } from 'node:fs/promises'
 import { env } from '../../src/config/env.js'
@@ -41,6 +41,21 @@ export async function startTestApp() {
         if (session) cookie = session.split(';')[0]
         const text = await res.text()
         return { status: res.status, body: text ? JSON.parse(text) : null }
+      },
+      // A file upload, like a browser form: multipart/form-data. Pass several
+      // files to send them all in the same field.
+      async upload(path, files, { field = 'file' } = {}) {
+        const form = new FormData()
+        for (const file of [files].flat().filter(Boolean)) {
+          form.append(field, new Blob([file.bytes], { type: file.type ?? 'application/pdf' }), file.name ?? 'cv.pdf')
+        }
+        const res = await fetch(baseUrl + path, { method: 'POST', headers: cookie ? { cookie } : {}, body: form })
+        const text = await res.text()
+        return { status: res.status, body: text ? JSON.parse(text) : null }
+      },
+      // The plain response (downloads, redirects): nothing is parsed or followed.
+      raw(method, path) {
+        return fetch(baseUrl + path, { method, headers: cookie ? { cookie } : {}, redirect: 'manual' })
       },
     }
   }
@@ -85,6 +100,7 @@ export async function startTestApp() {
       // The outbox SQLite file stays open until the process exits, and Windows
       // won't delete an open file. It's in the OS temp folder, so leave it then.
       await rm(OUTBOX_PATH, { force: true }).catch(() => {})
+      await rm(UPLOADS_DIR, { recursive: true, force: true }).catch(() => {})
     },
   }
 }

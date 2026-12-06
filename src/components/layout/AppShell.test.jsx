@@ -1,6 +1,6 @@
 // The topbar of the signed-in app. The children with their own data and
 // tests (sidebar, drawers, bell, banner) are stubbed out here.
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import AppShell from './AppShell'
@@ -45,5 +45,24 @@ describe('AppShell topbar', () => {
     renderShell()
     expect(screen.queryByRole('button', { name: /side ?quest|game|runner/i })).toBeNull()
     expect(screen.queryByText(/side ?quest/i)).toBeNull()
+  })
+
+  // Toasts sit just below the header (see Toast.css). The header's height
+  // varies (a demo visitor has a banner above the top bar), so the shell
+  // measures where it ends instead of the CSS guessing.
+  describe('where the header ends, for the toasts', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it('publishes the bottom of the top bar as --app-header-bottom, and removes it on unmount', () => {
+      const original = Element.prototype.getBoundingClientRect
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure() {
+        return this.classList.contains('app-topbar') ? { top: 35, bottom: 99, left: 0, right: 1200, width: 1200, height: 64 } : original.call(this)
+      })
+      const { unmount } = renderShell()
+      expect(document.documentElement.style.getPropertyValue('--app-header-bottom')).toBe('99px')
+
+      unmount()
+      expect(document.documentElement.style.getPropertyValue('--app-header-bottom')).toBe('')
+    })
   })
 })

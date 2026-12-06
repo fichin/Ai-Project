@@ -8,7 +8,8 @@ Claude.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
 Click **Try the demo** on the login page: you get your own workspace with
-sample job applications, projects, agents and chats, no sign-up needed. It is deleted after
+sample job applications, a sample CV, projects, agents and chats, no
+sign-up needed. It is deleted after
 24 hours, and no other visitor can see it.
 
 ![The AI assistant chat rendering a Markdown reply with a heading, bold text, a list, a link and a code block](docs/chat-desktop.png)
@@ -41,7 +42,7 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
 - **Screen reader support in the chat**: the message list is a polite live
   region (`role="log"`), so new replies are read out, and the typing
   indicator is announced as a status.
-- **A pipeline board for job applications** (`/pipeline`): one column per
+- **An Applications board** (`/pipeline`): one column per
   status (Saved to Withdrawn). Move a card by dragging it (mouse, touch with
   press-and-hold, or keyboard: Space, arrow keys, Space) or with its "Move
   to…" menu, the non-drag alternative WCAG 2.2 asks for. Moves are
@@ -49,6 +50,13 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
   card goes back with an error toast. Search, a level filter, adding and
   deleting applications, screen-reader announcements for every drag step,
   and axe-core checks (WCAG A/AA) on every state of the page.
+- **My CV** (`/cv`): upload a PDF CV (drag and drop or an accessible file
+  button, with a progress bar and Cancel), read and correct the text the
+  server extracted from it, download it again, or delete it. The server
+  decides what a PDF is from its first bytes, never the file name or the
+  browser's type; files go to a private Supabase Storage bucket and are
+  downloaded through 60-second signed links. Up to 5 CVs per account; demo
+  accounts get a text-only sample CV instead of uploads.
 - **Job applications in Postgres**: job postings, applications and an
   append-only status history (`/api/applications`). The database itself
   enforces the rules: one application per posting, an application can only
@@ -81,8 +89,8 @@ sample job applications, projects, agents and chats, no sign-up needed. It is de
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 327 frontend tests (Vitest + React Testing Library) and
-  269 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 370 frontend tests (Vitest + React Testing Library) and
+  316 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -264,6 +272,12 @@ attributes or `javascript:` links can't execute, including inside GFM tables.
 The sanitizer also prefixes footnote ids with `user-content-` so a reply
 can't clobber the app's own element ids. Covered by component tests. Links
 open in a new tab with `rel="noopener noreferrer"`.
+
+**Uploads are checked on the server.** A CV must start with the PDF magic bytes
+(`%PDF-`), be at most 5 MB and 20 pages; the name and type the browser sends
+are ignored. Storage keys are made by the server (`users/<id>/<uuid>.pdf`),
+never from the file name. Production refuses uploads rather than writing to
+Render's disk, and a file whose database row can't be saved is removed again.
 
 **Links people paste are checked.** A job posting's link is stored only if it
 is an `http:` or `https:` URL: `javascript:`, `data:` and `vbscript:` links

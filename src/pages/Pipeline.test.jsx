@@ -61,6 +61,12 @@ describe('Pipeline', () => {
     deleteApplicationRequest.mockReset()
   })
 
+  it('is called "Applications" for people (the URL stays /pipeline)', async () => {
+    fetchApplications.mockResolvedValue([])
+    renderPipeline()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Applications' })).toBeInTheDocument()
+  })
+
   it('shows six columns in pipeline order, each with its count', async () => {
     fetchApplications.mockResolvedValue([
       application(1, 'applied'),

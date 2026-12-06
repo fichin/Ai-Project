@@ -32,6 +32,11 @@ const forced = {
   CLEANUP_SECRET: 'test-cleanup-secret',
   TRUST_PROXY_HOPS: '0',
   FRONTEND_URL: 'http://localhost:5173',
+  // Uploads go to the local-disk driver, in a folder of this test process.
+  STORAGE_DRIVER: '',
+  SUPABASE_URL: '',
+  SUPABASE_SERVICE_ROLE_KEY: '',
+  LOCAL_STORAGE_DIR: path.join(tmpdir(), `ai-project-uploads-${process.pid}-${randomBytes(4).toString('hex')}`),
 }
 
 // Rate limits are tested on their own (rateLimiters.test.js); here they would
@@ -43,3 +48,4 @@ for (const name of RATE_LIMITS) forced[`${name}_RATE_LIMIT_MAX`] = '100000'
 Object.assign(process.env, forced)
 
 export const OUTBOX_PATH = forced.DATABASE_PATH
+export const UPLOADS_DIR = forced.LOCAL_STORAGE_DIR

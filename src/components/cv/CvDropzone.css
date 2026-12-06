@@ -1,0 +1,96 @@
+.cv-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 24px;
+  border: 2px dashed var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  text-align: center;
+  transition: border-color var(--transition-fast) ease, background var(--transition-fast) ease;
+}
+
+.cv-dropzone-active {
+  border-color: var(--accent-current);
+  background: var(--bg-elevated);
+}
+
+.cv-dropzone-disabled {
+  opacity: 0.6;
+}
+
+.cv-dropzone-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--bg-elevated-hover);
+  color: var(--text-secondary);
+}
+
+.cv-dropzone-title {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cv-dropzone-hint {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* The real input stays in the page (keyboard, screen readers), just out of
+   sight; the label is the visible button and shows its focus. */
+.cv-dropzone-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.cv-dropzone-button {
+  padding: 9px 18px;
+  border-radius: var(--radius-full);
+  background: var(--text-primary);
+  color: var(--text-inverse);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cv-dropzone-input:focus-visible + .cv-dropzone-button {
+  outline: 2px solid var(--accent-current);
+  outline-offset: 3px;
+}
+
+.cv-dropzone-input:disabled + .cv-dropzone-button {
+  cursor: not-allowed;
+}
+
+.cv-dropzone-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(360px, 100%);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.cv-dropzone-progress progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent-current);
+}
+
+.cv-dropzone-error {
+  margin: 8px 0 0;
+  color: var(--status-danger);
+  font-size: 13px;
+}
