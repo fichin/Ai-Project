@@ -13,8 +13,14 @@ function normalize(text) {
     .trim()
 }
 
+// "".includes("") is true for every text, so an empty (or tiny) quote would
+// "prove" anything: it is never evidence.
+const MIN_QUOTE_LENGTH = 3
+
 export function evidenceAppears(cvText, quote) {
-  return normalize(cvText).includes(normalize(quote))
+  const needle = normalize(quote)
+  if (needle.length < MIN_QUOTE_LENGTH) return false
+  return normalize(cvText).includes(needle)
 }
 
 // The matched skills whose quote is not in the CV ([] when all are).

@@ -72,6 +72,13 @@ describe('validateReport', () => {
     assert.deepEqual(validateReport(report({ missing: [' graphql '] })), [])
   })
 
+  test('a matched skill needs a real quote: empty, blank or one-letter evidence is refused', () => {
+    for (const evidence of ['', '   ', 'a']) {
+      const problems = validateReport(report({ matched: [{ skill: 'React', evidence }, report().matched[1]] }))
+      assert.ok(problems.some((p) => p.startsWith('Invalid evidence')), JSON.stringify(evidence))
+    }
+  })
+
   test('empty or overlong names and reasons, and too many skills, are refused', () => {
     assert.ok(validateReport(report({ required_skills: [] })).includes('required_skills is empty.'))
     assert.ok(validateReport(report({ missing: ['GraphQL', '   '] })).some((p) => p.startsWith('Invalid skill name')))
@@ -101,6 +108,15 @@ describe('the evidence check', () => {
     assert.equal(evidenceAppears(CV, '5 years of React at Google'), false)
     assert.deepEqual(findFabricatedEvidence(CV, fabricated), ['React'])
     assert.deepEqual(findFabricatedEvidence(CV, report()), [])
+  })
+
+  // "".includes("") is true for every text: an empty quote would prove anything.
+  test('an empty, blank or one-letter quote is not evidence', () => {
+    for (const quote of ['', '   ', 'a', ' R ']) {
+      assert.equal(evidenceAppears(CV, quote), false, JSON.stringify(quote))
+    }
+    assert.equal(evidenceAppears(CV, 'Vue'), false, 'not in this CV')
+    assert.equal(evidenceAppears('Frameworks: Vue, Svelte', 'Vue'), true, 'a short real quote still counts')
   })
 
   test('a quote stitched together from two separate places is not found', () => {

@@ -6,6 +6,8 @@
 export const LIMITS = {
   maxSkills: 30,
   maxSkillLength: 100,
+  // A quote shorter than this proves nothing ("a", "R").
+  minEvidenceLength: 3,
   maxEvidenceLength: 300,
   maxReasons: 6,
   maxReasonLength: 300,
@@ -74,7 +76,8 @@ export function validateReport(report) {
     if (!isText(item?.skill) || item.skill.length > LIMITS.maxSkillLength) {
       problems.push(`Invalid matched skill: ${JSON.stringify(item?.skill)}.`)
     }
-    if (typeof item?.evidence !== 'string' || item.evidence.length > LIMITS.maxEvidenceLength) {
+    const evidence = typeof item?.evidence === 'string' ? item.evidence.trim() : ''
+    if (evidence.length < LIMITS.minEvidenceLength || item.evidence.length > LIMITS.maxEvidenceLength) {
       problems.push(`Invalid evidence for ${JSON.stringify(item?.skill)}.`)
     }
   }
