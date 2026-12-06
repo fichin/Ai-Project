@@ -49,6 +49,9 @@ export const env = {
   // when ANTHROPIC_API_KEY isn't set, so a real key always takes priority.
   groqApiKey: process.env.GROQ_API_KEY || '',
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+  // The CV-to-job fit analysis (PR 12) always uses Groq, whatever the chat
+  // uses, and needs a model with strict structured outputs (Groq's docs).
+  analysisModel: (process.env.ANALYSIS_MODEL || 'openai/gpt-oss-120b').trim(),
   resendApiKey: process.env.RESEND_API_KEY || '',
   // Postgres/Supabase connection string — this is the app's real database
   // (see postgresClient.js and every db/*Repository.js file).
