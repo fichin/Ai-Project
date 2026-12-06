@@ -3,6 +3,9 @@ import { formatDate } from '../../lib/formatDate'
 import { cvName } from '../cv/cvName'
 import './FitReport.css'
 
+// "mock" runs locally without a Groq key; "sample" is the demo's seeded report.
+const MODEL_LABELS = { mock: 'offline mock model', sample: 'sample report made for the demo' }
+
 function scoreLabel(score) {
   if (score >= 75) return 'Strong fit'
   if (score >= 50) return 'Partial fit'
@@ -19,7 +22,7 @@ function FitReport({ analysis }) {
   const meta = [
     `Checked ${formatDate(analysis.createdAt)}`,
     `with ${cvName({ fileName: analysis.documentFileName })}`,
-    analysis.model === 'mock' ? 'offline mock model' : analysis.model,
+    MODEL_LABELS[analysis.model] ?? analysis.model,
     tokens > 0 && `${tokens.toLocaleString()} tokens`,
     seconds && `${Number(seconds).toLocaleString()} s`,
   ].filter(Boolean)

@@ -206,6 +206,12 @@ describe('Application page: job ad and fit check', () => {
     expect(await within(section).findByRole('alert')).toHaveTextContent('used your 10 fit analyses')
   })
 
+  it("the demo's seeded report says it is a sample", async () => {
+    fetchAnalyses.mockResolvedValue([analysis({ model: 'sample', inputTokens: null, outputTokens: null, latencyMs: null })])
+    renderPage()
+    expect(await screen.findByText(/with ada-cv\.pdf · sample report made for the demo$/)).toBeInTheDocument()
+  })
+
   it('an out-of-date report says so', async () => {
     fetchAnalyses.mockResolvedValue([analysis({ isOutdated: true })])
     renderPage()

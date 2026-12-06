@@ -123,6 +123,13 @@ test('a demo visitor gets 2 live analyses a day, with the sample CV', async () =
   const visitor = app.client()
   await visitor.request('POST', '/demo')
   const { body: documents } = await visitor.request('GET', '/documents')
+  // The seeded sample report is there, current, and costs neither check.
+  const { body: board } = await visitor.request('GET', '/applications')
+  const northwind = board.find((a) => a.jobPosting.company === 'Northwind Labs')
+  const { body: seeded } = await visitor.request('GET', `/applications/${northwind.id}/analyses`)
+  assert.equal(seeded.length, 1)
+  assert.equal(seeded[0].model, 'sample')
+  assert.equal(seeded[0].isOutdated, false)
   const applicationId = await applicationFor(visitor)
 
   for (let i = 0; i < 2; i += 1) assert.equal((await analyse(visitor, applicationId, documents[0].id)).status, 201)

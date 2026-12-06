@@ -211,6 +211,82 @@ After merging:
    should be gone too.
 3. Try the demo: My CV shows the text-only sample CV and no upload box.
 
+## CV fit check (Groq)
+
+The fit check (application page → **Check my fit**) always calls Groq with
+`GROQ_API_KEY`, whatever the chat uses. The model is `ANALYSIS_MODEL`
+(default `openai/gpt-oss-120b`); it must support strict structured outputs
+(Groq's docs: Structured Outputs). Every check is saved in `analyses`,
+succeeded or failed, with its model, tokens, time and cost.
+
+**"AI analysis isn't set up on this server yet" (503).** `GROQ_API_KEY` is
+missing on Render. On purpose, production then refuses instead of using the
+offline mock model, which would save fake keyword reports as real ones. Add
+the key (Render → API service → Environment) and redeploy.
+
+**"AI is busy, try again in a minute."** Groq answered 429: the free tier's
+per-minute limits (about 30 requests and 8,000 tokens a minute, shared with
+the chat if it runs on Groq). The check is saved as failed with no tokens,
+so it uses up neither the user's daily checks nor the site budget. Nothing
+to fix unless it happens all day; then see how many checks run (below) or
+lower the caps.
+
+**"The AI service didn't answer. Try again later."** Groq was unreachable
+or answered another error. The server log has the details: search for
+`fit analysis: AI call failed` (its `err` field has Groq's status and
+message, never the key).
+
+**"The AI's answer didn't pass our checks, even on a second try."** The
+model's answer was refused twice: invalid JSON, cut off at the token limit,
+inconsistent lists or a quote that isn't in the CV. The log line
+`fit analysis: answer rejected` lists the reasons for each attempt. Now and
+then is expected; often means the prompt or the model needs work (a new
+prompt is a new file and a new `PROMPT_VERSION`).
+
+**Daily caps.** 10 checks per user and 2 per demo account per 24 hours,
+counting only checks that reached the model; a 5-a-minute limiter per user;
+and the site-wide `MAX_AI_CALLS_PER_DAY`, shared with the chat.
+
+**Cost and usage per check** (Supabase → SQL editor, read-only):
+
+```sql
+SELECT date_trunc('day', created_at) AS day, model, status, count(*),
+       sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens,
+       round(avg(latency_ms)) AS avg_ms, sum(cost_usd) AS cost_usd
+FROM analyses
+WHERE created_at > now() - interval '7 days'
+GROUP BY 1, 2, 3 ORDER BY 1 DESC, 2, 3;
+```
+
+`cost_usd` is 0 on Groq's free tier; a paid model gets its prices in
+`server/src/services/analysis/pricing.js`.
+
+### Checklist for deploying the fit check (PR 12)
+
+Before merging:
+
+1. Render (API service → Environment): check that **`GROQ_API_KEY`** is set.
+   Without it the fit check answers 503 (see above).
+2. While there, note whether **`ANTHROPIC_API_KEY`** is set too: if it is, the
+   chat runs on paid Anthropic, not free Groq. That is a separate decision;
+   the fit check uses Groq either way.
+3. Optional: `ANALYSIS_MODEL`, `MAX_ANALYSES_PER_USER_PER_DAY` (10),
+   `DEMO_MAX_ANALYSES_PER_USER_PER_DAY` (2), `ANALYSIS_RATE_LIMIT_MAX` (5)
+   and `ANALYSIS_RATE_LIMIT_WINDOW_MINUTES` (1). The defaults are the agreed
+   numbers; set them only to change them.
+4. Apply migration 0007 (`docs/database-migrations.md`, "Applying a new
+   migration to production"): backup first, `--check`, `--dry-run`, `--yes`,
+   `--check`. It only adds the `analyses` table and two UNIQUE constraints,
+   so the live code keeps working.
+
+After merging:
+
+1. With a real account: open an application from the board, paste and save
+   a job ad, run **Check my fit** with a CV. A report should appear in
+   10–30 seconds.
+2. Run the SQL above: one row, `succeeded`, with tokens and a time.
+3. Try the demo: the Northwind Labs application shows the sample report.
+
 ## After the fix
 
 1. Confirm that both URLs from the first check return ok.

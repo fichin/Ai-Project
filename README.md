@@ -8,7 +8,7 @@ Claude.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
 Click **Try the demo** on the login page: you get your own workspace with
-sample job applications, a sample CV, projects, agents and chats, no
+sample job applications, a sample CV with a finished fit report, projects, agents and chats, no
 sign-up needed. It is deleted after
 24 hours, and no other visitor can see it.
 
@@ -22,8 +22,9 @@ sign-up needed. It is deleted after
 > conversation, AI messages per user per day, and a global daily cap) to
 > bound the cost of the paid AI key; a message appears in the chat when a
 > limit is hit. Demo accounts have stricter ones: 4 conversations (the 2
-> sample ones count), 10 AI replies a day, 30 tracked applications, 5 new
-> demos per network per hour, and at most 50 demo accounts at once.
+> sample ones count), 10 AI replies a day, 2 live CV fit checks a day,
+> 30 tracked applications, 5 new demos per network per hour, and at most
+> 50 demo accounts at once.
 
 ## Features
 
@@ -57,6 +58,19 @@ sign-up needed. It is deleted after
   browser's type; files go to a private Supabase Storage bucket and are
   downloaded through 60-second signed links. Up to 5 CVs per account; demo
   accounts get a text-only sample CV instead of uploads.
+- **CV fit check** (`/pipeline/:id`): paste a job ad, pick a CV and get a
+  report: a score from 0 to 100, the skills the ad asks for, which ones the
+  CV shows (each with a quote from the CV as proof) and which are missing.
+  The AI (Groq, `openai/gpt-oss-120b`) must answer in a fixed JSON shape
+  (strict structured output), and the server then checks the answer like
+  user input: the score's range, every required skill matched or missing,
+  and that **every quote really is in the CV**. A bad answer gets one retry
+  with the reasons; a second bad one, a refusal or a busy AI (429) is saved
+  as a failed check with a plain message, never a crash. The job ad and the
+  CV go to the model as delimited data, not instructions. Each check stores
+  its model, prompt version (`prompts/fit-analysis.v1.md`), tokens, time and
+  cost, and a fingerprint of its inputs, so a report shows as out of date
+  once the CV or the ad changes.
 - **Job applications in Postgres**: job postings, applications and an
   append-only status history (`/api/applications`). The database itself
   enforces the rules: one application per posting, an application can only
@@ -89,8 +103,8 @@ sign-up needed. It is deleted after
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 387 frontend tests (Vitest + React Testing Library) and
-  378 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 388 frontend tests (Vitest + React Testing Library) and
+  379 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -103,10 +117,10 @@ sign-up needed. It is deleted after
 
 ## Not built yet
 
-- **An application's details can't be edited yet.** The board shows each
-  card's job, level, next action and link; editing notes and dates, and
-  seeing a card's history, come in a later PR (the API already supports
-  both).
+- **Most of an application's details can't be edited yet.** Its page
+  (`/pipeline/:id`) has the job ad text and the fit check; editing notes and
+  dates, and seeing a card's history, come in a later PR (the API already
+  supports both).
 - **Agents don't do anything.** They are stored records (name, status,
   project) you can create, edit, search and delete. They don't run tasks or
   call the AI.
@@ -123,8 +137,9 @@ sign-up needed. It is deleted after
 - **Email:** Resend (verification/reset links), with a local outbox for
   development (`GET /api/dev/outbox`)
 - **Observability:** pino structured logs, Sentry error tracking
-- **AI:** Anthropic Claude in production; Groq as fallback config and a mock
-  provider for local development
+- **AI:** the chat uses Anthropic Claude when `ANTHROPIC_API_KEY` is set,
+  else Groq; the CV fit check always uses Groq (strict structured outputs);
+  mock models for local development
 - **Testing/CI:** Vitest, React Testing Library, `node:test`, GitHub Actions
 - **Design:** UI designed with [pen.dev](https://www.pen.dev/) (via its MCP tool)
 
@@ -177,6 +192,9 @@ inline; the essentials:
 | `MAX_LIVE_DEMO_USERS` | Demo accounts allowed at once (default 50) |
 | `DEMO_RATE_LIMIT_MAX` / `_WINDOW_MINUTES` | New demo accounts per IP per window (default 5 per 60 min) |
 | `DEMO_MAX_CONVERSATIONS_PER_USER` / `DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY` | Demo account caps (default 4 and 10) |
+| `ANALYSIS_MODEL` | Optional: the Groq model for the CV fit check (default `openai/gpt-oss-120b`; it must support strict structured outputs) |
+| `MAX_ANALYSES_PER_USER_PER_DAY` / `DEMO_MAX_ANALYSES_PER_USER_PER_DAY` | Fit checks per account per day (default 10 and 2) |
+| `ANALYSIS_RATE_LIMIT_MAX` / `_WINDOW_MINUTES` | Fit checks a user may start per window (default 5 per minute) |
 | `DEMO_EMAIL` | Temporary: the old shared demo account, exempted from the per-email login limit until it is deleted |
 
 ## Testing
@@ -261,7 +279,8 @@ account email (`loginPerEmailLimiter`, `forgotPasswordPerEmailLimiter`,
 No amount of IP or `X-Forwarded-For` manipulation can move a request into a
 different email's bucket, so these hold regardless. The AI usage caps
 (`MAX_CONVERSATIONS_PER_USER`, `MAX_AI_MESSAGES_PER_USER_PER_DAY`,
-`MAX_AI_CALLS_PER_DAY` — see `server/src/config/env.js`) are the real
+`MAX_ANALYSES_PER_USER_PER_DAY`, and `MAX_AI_CALLS_PER_DAY`, one budget
+shared by the chat and the fit checks — see `server/src/config/env.js`) are the real
 backstop against cost abuse specifically: they bound total spend regardless of
 how fast or from how many apparent IPs a user or script hits the API.
 
