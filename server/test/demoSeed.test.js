@@ -7,7 +7,8 @@ import { test, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTestDatabase } from './helpers/db.js'
 import { daysAgo, setPostgresPoolForTests, withTransaction } from '../src/db/postgresClient.js'
-import { countAssistantMessagesByUserSince, countAssistantMessagesSince } from '../src/db/messagesRepository.js'
+import { countAssistantMessagesByUserSince } from '../src/db/messagesRepository.js'
+import { countAiCallsSince } from '../src/db/aiUsageRepository.js'
 import { getUsageSeries } from '../src/db/dashboardRepository.js'
 import { seedDemoUser } from '../src/seed/demoSeed.js'
 
@@ -174,7 +175,7 @@ test('no seeded reply counts against the AI caps, for the user or the whole site
   await seed(userId)
 
   assert.equal(await countAssistantMessagesByUserSince(userId, daysAgo(1)), 0)
-  assert.equal(await countAssistantMessagesSince(daysAgo(1)), 0)
+  assert.equal(await countAiCallsSince(daysAgo(1)), 0)
 })
 
 test('every seeded time is in the past, relative to when the seed ran', async () => {

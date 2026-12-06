@@ -1,4 +1,5 @@
 import { getPostgresPool } from './postgresClient.js'
+import { ANALYSIS_REACHED_THE_MODEL } from './aiUsageRepository.js'
 
 // Every query filters on user_id too: an id from the URL is never enough.
 
@@ -46,23 +47,11 @@ export async function listAnalysesForApplication(applicationId, userId, { limit 
 
 // Analyses that reached the model (it answered, so tokens are known). A call
 // Groq turned away (429) or that never connected spent nothing, so it doesn't
-// use up a user's daily analyses.
-const REACHED_THE_MODEL = 'input_tokens IS NOT NULL'
-
+// use up a user's daily analyses. Same rule as the site-wide count.
 export async function countAnalysesByUserSince(userId, since) {
   const { rows } = await getPostgresPool().query(
-    `SELECT count(*)::int AS n FROM analyses WHERE user_id = $1 AND created_at >= $2 AND ${REACHED_THE_MODEL}`,
+    `SELECT count(*)::int AS n FROM analyses WHERE user_id = $1 AND created_at >= $2 AND ${ANALYSIS_REACHED_THE_MODEL}`,
     [userId, since],
   )
   return rows[0].n
-}
-
-// The site-wide daily AI budget: chat replies plus analyses, for everyone.
-export async function countAiCallsSince(since) {
-  const { rows } = await getPostgresPool().query(
-    `SELECT (SELECT count(*) FROM messages WHERE role = 'assistant' AND created_at >= $1)
-          + (SELECT count(*) FROM analyses WHERE created_at >= $1 AND ${REACHED_THE_MODEL}) AS n`,
-    [since],
-  )
-  return Number(rows[0].n)
 }

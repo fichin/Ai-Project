@@ -3,7 +3,8 @@ import { GLOBAL_DAILY_AI_LIMIT_MESSAGE } from '../../config/chat.js'
 import { daysAgo } from '../../db/postgresClient.js'
 import { getApplicationByIdForUser } from '../../db/applicationsRepository.js'
 import { getDocumentForUser } from '../../db/documentsRepository.js'
-import { countAiCallsSince, countAnalysesByUserSince, createAnalysis } from '../../db/analysesRepository.js'
+import { countAnalysesByUserSince, createAnalysis } from '../../db/analysesRepository.js'
+import { countAiCallsSince } from '../../db/aiUsageRepository.js'
 import { getAnalysisModel, runFitAnalysis } from './runAnalysis.js'
 
 export class AnalysisError extends Error {

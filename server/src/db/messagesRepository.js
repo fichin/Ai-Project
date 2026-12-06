@@ -33,15 +33,8 @@ export async function countAssistantMessagesByUserSince(userId, since) {
   return rows[0].count
 }
 
-// Used to enforce MAX_AI_CALLS_PER_DAY, the global kill switch across every
-// user combined (see config/env.js aiUsageCaps).
-export async function countAssistantMessagesSince(since) {
-  const { rows } = await getPostgresPool().query(
-    "SELECT COUNT(*)::int AS count FROM messages WHERE role = 'assistant' AND created_at >= $1",
-    [since],
-  )
-  return rows[0].count
-}
+// MAX_AI_CALLS_PER_DAY, the site-wide budget, is counted in
+// aiUsageRepository.js: chat replies plus fit analyses.
 
 // `db` is the pool by default, or a transaction client from withTransaction.
 export async function createMessage(conversationId, role, content, db = getPostgresPool()) {

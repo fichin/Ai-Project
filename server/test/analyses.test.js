@@ -4,7 +4,8 @@ import { startTestApp } from './helpers/app.js'
 import { test, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { makePdf } from './helpers/pdf.js'
-import { countAiCallsSince, countAnalysesByUserSince, createAnalysis } from '../src/db/analysesRepository.js'
+import { countAnalysesByUserSince, createAnalysis } from '../src/db/analysesRepository.js'
+import { countAiCallsSince } from '../src/db/aiUsageRepository.js'
 import { daysAgo } from '../src/db/postgresClient.js'
 
 let app
