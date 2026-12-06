@@ -1,9 +1,11 @@
-/* Bottom right, above the page and any modal; full width on a phone. The
-   viewport itself ignores clicks so it never blocks the page under it. */
+/* Top right, just below the header (AppShell measures where it ends; 64px
+   outside the app shell). At the bottom right it covered the Save buttons
+   right after they were pressed. Above the page and any modal; full width on
+   a phone. The viewport itself ignores clicks so it never blocks the page. */
 .toast-viewport {
   position: fixed;
+  top: calc(var(--app-header-bottom, 64px) + 12px);
   right: 20px;
-  bottom: 20px;
   z-index: 1100;
   display: flex;
   flex-direction: column;
@@ -68,17 +70,18 @@
   color: var(--text-primary);
 }
 
+/* Slides down from the header. */
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(-8px);
   }
 }
 
 @media (max-width: 600px) {
   .toast-viewport {
+    top: calc(var(--app-header-bottom, 64px) + 8px);
     right: 12px;
-    bottom: 12px;
     width: calc(100vw - 24px);
   }
 }
