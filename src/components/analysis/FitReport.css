@@ -1,4 +1,8 @@
 .fit-report {
+  /* Keeps the report's screen-reader-only labels (position: absolute) inside
+     it. Without it they are placed against the whole page, which then grows
+     taller than the window and scrolls behind the app shell. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 18px;
