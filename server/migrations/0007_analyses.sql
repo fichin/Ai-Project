@@ -35,9 +35,11 @@ CREATE TABLE analyses (
   -- else's application. Deleting the application deletes its analyses.
   CONSTRAINT analyses_application_same_user FOREIGN KEY (application_id, user_id)
     REFERENCES applications (id, user_id) ON DELETE CASCADE,
-  -- A report quotes the CV, so deleting the CV deletes its analyses too.
-  CONSTRAINT analyses_document_fkey FOREIGN KEY (document_id)
-    REFERENCES documents (id) ON DELETE CASCADE
+  -- Same owner as the CV too: a report quotes the CV, so someone else's CV
+  -- would put their personal data into this user's report. Deleting the CV
+  -- deletes its analyses.
+  CONSTRAINT analyses_document_same_user FOREIGN KEY (document_id, user_id)
+    REFERENCES documents (id, user_id) ON DELETE CASCADE
 );
 -- "The latest report of this application".
 CREATE INDEX idx_analyses_application_id_created_at ON analyses (application_id, created_at DESC);

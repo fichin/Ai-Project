@@ -104,6 +104,15 @@ test("an analysis can't point at another user's application", async () => {
   await assert.rejects(addAnalysis({ ...bob, applicationId: ada.applicationId }), /analyses_application_same_user/)
 })
 
+// A report quotes the CV: an analysis with someone else's CV would put their
+// personal data into this user's report.
+test("an analysis can't use another user's CV", async () => {
+  const ada = await userWithApplicationAndCv('ada@example.com')
+  const bob = await userWithApplicationAndCv('bob@example.com')
+  await assert.rejects(addAnalysis({ ...bob, documentId: ada.documentId }), /analyses_document_same_user/)
+  assert.equal(await count('analyses'), 0)
+})
+
 test('deleting the application, the CV or the user deletes the analysis', async () => {
   const ada = await userWithApplicationAndCv('ada@example.com')
   await addAnalysis(ada)
