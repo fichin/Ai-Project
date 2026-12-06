@@ -126,6 +126,9 @@ test('the index serves "my documents, newest first"', async () => {
 })
 
 test('the down file returns the schema to exactly 0005 and keeps the users', async () => {
+  // Start from exactly 0006: later migrations have their own down files.
+  await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;')
+  await migrate(db, all.filter((m) => m.name <= '0006_documents.sql'))
   await addDocument(await addUser(), fileFields())
   const down = await readFile(new URL('../../migrations/down/0006_documents.down.sql', import.meta.url), 'utf8')
 
