@@ -123,6 +123,17 @@ describe('My CV page', () => {
     expect(screen.getByText('Sample CV (text only)')).toBeInTheDocument()
   })
 
+  // An older demo account, or one that deleted its sample: there is nothing
+  // "below" to point at.
+  it('a demo visitor without a sample CV is not told to look at one', async () => {
+    fetchDocuments.mockResolvedValue([])
+    renderPage({ isDemo: true })
+    const notice = await screen.findByText(/Demo accounts can't upload files\./)
+    expect(notice).toHaveTextContent("Demo accounts can't upload files. Create a free account to upload your own CV.")
+    expect(notice).not.toHaveTextContent(/sample CV below/)
+    expect(screen.queryByLabelText('Choose a PDF')).toBeNull()
+  })
+
   it('a failed load shows the error with Retry', async () => {
     fetchDocuments.mockRejectedValueOnce(new Error("Couldn't reach the server.")).mockResolvedValueOnce([])
     renderPage()

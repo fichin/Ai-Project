@@ -115,9 +115,12 @@ function MyCv() {
         ) : (
           <>
             {user?.isDemo ? (
+              // Only point at the sample when there is one: an older demo account,
+              // or one that deleted it, has nothing below.
               <p className="my-cv-notice">
-                Demo accounts can&apos;t upload files. The sample CV below shows how it works; create a free account to
-                upload your own.
+                {documents.length > 0
+                  ? "Demo accounts can't upload files. The sample CV below shows how it works; create a free account to upload your own."
+                  : "Demo accounts can't upload files. Create a free account to upload your own CV."}
               </p>
             ) : (
               <>
