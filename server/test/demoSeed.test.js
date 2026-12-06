@@ -7,9 +7,13 @@ import { test, before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTestDatabase } from './helpers/db.js'
 import { daysAgo, setPostgresPoolForTests, withTransaction } from '../src/db/postgresClient.js'
-import { countAssistantMessagesByUserSince, countAssistantMessagesSince } from '../src/db/messagesRepository.js'
+import { countAssistantMessagesByUserSince } from '../src/db/messagesRepository.js'
+import { countAiCallsSince } from '../src/db/aiUsageRepository.js'
 import { getUsageSeries } from '../src/db/dashboardRepository.js'
-import { seedDemoUser } from '../src/seed/demoSeed.js'
+import { SAMPLE_REPORT, seedDemoUser } from '../src/seed/demoSeed.js'
+import { countAnalysesByUserSince } from '../src/db/analysesRepository.js'
+import { validateReport } from '../src/services/analysis/reportSchema.js'
+import { findFabricatedEvidence } from '../src/services/analysis/evidence.js'
 
 // Every table the seed writes to, each reachable from the user.
 const PER_USER = {
@@ -22,6 +26,7 @@ const PER_USER = {
   jobPostings: 'SELECT count(*)::int AS n FROM job_postings WHERE user_id = $1',
   applications: 'SELECT count(*)::int AS n FROM applications WHERE user_id = $1',
   documents: 'SELECT count(*)::int AS n FROM documents WHERE user_id = $1',
+  analyses: 'SELECT count(*)::int AS n FROM analyses WHERE user_id = $1',
   applicationEvents:
     'SELECT count(*)::int AS n FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1',
 }
@@ -79,6 +84,7 @@ test('seeds every table for that user, and reports what it seeded', async () => 
     applications: 8,
     applicationEvents: 19,
     documents: 1,
+    analyses: 1,
   })
   assert.deepEqual(await countsFor(userId), summary)
 })
@@ -174,7 +180,30 @@ test('no seeded reply counts against the AI caps, for the user or the whole site
   await seed(userId)
 
   assert.equal(await countAssistantMessagesByUserSince(userId, daysAgo(1)), 0)
-  assert.equal(await countAssistantMessagesSince(daysAgo(1)), 0)
+  assert.equal(await countAiCallsSince(daysAgo(1)), 0)
+  assert.equal(await countAnalysesByUserSince(userId, daysAgo(1)), 0, 'the sample report leaves both live checks')
+})
+
+// The sample report must pass the same checks as a real AI answer: a quote
+// that isn't in the sample CV would show the demo inventing evidence.
+test('the sample fit report passes the real checks against the seeded CV and job ad', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+  const { rows } = await database.pool.query(
+    `SELECT a.report, d.extracted_text AS cv, p.raw_text AS ad, p.company
+     FROM analyses a
+     JOIN documents d ON d.id = a.document_id
+     JOIN applications ap ON ap.id = a.application_id
+     JOIN job_postings p ON p.id = ap.job_posting_id
+     WHERE a.user_id = $1`,
+    [userId],
+  )
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].company, 'Northwind Labs')
+  assert.deepEqual(rows[0].report, SAMPLE_REPORT)
+  assert.deepEqual(validateReport(rows[0].report), [])
+  assert.deepEqual(findFabricatedEvidence(rows[0].cv, rows[0].report), [])
+  assert.ok(rows[0].ad.includes('TanStack Query'))
 })
 
 test('every seeded time is in the past, relative to when the seed ran', async () => {
@@ -194,6 +223,7 @@ test('every seeded time is in the past, relative to when the seed ran', async ()
        UNION ALL SELECT applied_at FROM applications WHERE user_id = $1
        UNION ALL SELECT e.created_at FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1
        UNION ALL SELECT updated_at FROM documents WHERE user_id = $1
+       UNION ALL SELECT created_at FROM analyses WHERE user_id = $1
      ) times`,
     [userId],
   )

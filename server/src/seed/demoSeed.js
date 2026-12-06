@@ -1,5 +1,8 @@
+import { PROMPT_VERSION } from '../services/analysis/prompt.js'
+import { inputsHash } from '../services/analysis/pricing.js'
+
 // Sample data for a new demo visitor: what a few weeks of real use looks like.
-// Later PRs add their own data here (an analysis in PR 12).
+// Later PRs add their own data here (PR 12 added a finished fit report).
 //
 // Times are "days and hours before the seed runs", so the data always looks
 // recent. Every message is more than a day old on purpose: the AI caps count
@@ -284,6 +287,33 @@ Frontend development course, 2025 (certificate)
 B.A. in Graphic Design, 2022`,
 }
 
+// A finished fit report for the first job (Northwind Labs) and the sample CV,
+// so a demo visitor sees one without spending a live analysis. Every quote is
+// copied from SAMPLE_CV (a test runs the real checks on it). Tokens are left
+// unknown: it never reached a model, so it uses up neither the demo's daily
+// analyses nor the site-wide AI budget.
+export const SAMPLE_ANALYSIS_COMPANY = 'Northwind Labs'
+export const SAMPLE_REPORT = {
+  required_skills: ['React', 'TypeScript', 'Vitest', 'Testing Library', 'Accessibility', 'Component library', 'TanStack Query', 'GitHub Actions'],
+  matched: [
+    { skill: 'React', evidence: 'Frameworks: React, React Router, TanStack Query, Express' },
+    { skill: 'TypeScript', evidence: 'Languages: JavaScript, TypeScript, HTML, CSS' },
+    { skill: 'Vitest', evidence: 'Testing: Vitest, React Testing Library, node:test' },
+    { skill: 'Testing Library', evidence: 'Testing: Vitest, React Testing Library, node:test' },
+    { skill: 'Accessibility', evidence: 'Kanban board with keyboard and screen-reader support' },
+    { skill: 'TanStack Query', evidence: 'Frameworks: React, React Router, TanStack Query, Express' },
+    { skill: 'GitHub Actions', evidence: 'Tools: Git, GitHub Actions, Vite, PostgreSQL' },
+  ],
+  missing: ['Component library'],
+  score: 86,
+  reasons: [
+    'The CV shows React, TypeScript and the testing tools the ad asks for.',
+    'Both nice-to-haves, TanStack Query and GitHub Actions, are listed.',
+    'Accessibility work is shown in a real project (keyboard and screen-reader support).',
+    'No experience building a shared component library with designers is mentioned.',
+  ],
+}
+
 const HOUR = 60 * 60 * 1000
 
 function ago(now, [days, hours]) {
@@ -460,6 +490,37 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     'id',
   )
 
+  const northwind = APPLICATIONS.find((a) => a.company === SAMPLE_ANALYSIS_COMPANY)
+  await insertMany(
+    client,
+    'analyses',
+    {
+      user_id: 'int',
+      application_id: 'int',
+      document_id: 'int',
+      status: 'text',
+      report: 'jsonb',
+      model: 'text',
+      prompt_version: 'text',
+      inputs_hash: 'text',
+      created_at: 'timestamptz',
+    },
+    [
+      {
+        user_id: userId,
+        application_id: applicationId.get(postingId.get(SAMPLE_ANALYSIS_COMPANY)),
+        document_id: documents[0].id,
+        status: 'succeeded',
+        report: JSON.stringify(SAMPLE_REPORT),
+        model: 'sample',
+        prompt_version: PROMPT_VERSION,
+        // Matches the seeded texts, so the report doesn't show as out of date.
+        inputs_hash: inputsHash({ cvText: SAMPLE_CV.text, jobAdText: northwind.rawText, promptVersion: PROMPT_VERSION }),
+        created_at: ago(now, [1, 2]),
+      },
+    ],
+  )
+
   // The same events the routes log when a user creates or changes things.
   const events = [
     ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
@@ -488,5 +549,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     applications: applications.length,
     applicationEvents: applicationEvents.length,
     documents: documents.length,
+    analyses: 1,
   }
 }

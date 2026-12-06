@@ -1,0 +1,101 @@
+.fit-report {
+  /* Keeps the report's screen-reader-only labels (position: absolute) inside
+     it. Without it they are placed against the whole page, which then grows
+     taller than the window and scrolls behind the app shell. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.fit-report-heading {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.fit-report-verdict {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.fit-report-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.fit-report-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-current);
+}
+
+.fit-report-outdated {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font-size: 14px;
+}
+
+.fit-report-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.fit-report-subheading {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.fit-report-list,
+.fit-report-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fit-report-reasons {
+  padding-left: 18px;
+  list-style: disc;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.fit-report-skill {
+  font-weight: 600;
+}
+
+.fit-report-quote {
+  margin: 4px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.fit-report-missing {
+  padding: 6px 10px;
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+
+.fit-report-empty,
+.fit-report-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}

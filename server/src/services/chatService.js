@@ -10,10 +10,10 @@ import {
 import {
   countAssistantMessages,
   countAssistantMessagesByUserSince,
-  countAssistantMessagesSince,
   createMessage,
   listMessagesByConversation,
 } from '../db/messagesRepository.js'
+import { countAiCallsSince } from '../db/aiUsageRepository.js'
 import { daysAgo, withTransaction } from '../db/postgresClient.js'
 import { buildModelMessages } from './chatHistory.js'
 import { titleFromMessage } from '../utils/titleFromMessage.js'
@@ -102,7 +102,7 @@ export const defaultChatDeps = {
   getConversationByIdForUser,
   countConversationsByUser,
   countAssistantMessages,
-  countAssistantMessagesSince,
+  countAiCallsSince,
   countAssistantMessagesByUserSince,
   listMessagesByConversation,
   createConversation,
@@ -131,7 +131,8 @@ export async function sendChatMessage({ conversationId, message, userId, isDemo 
   }
 
   const since = daysAgo(1)
-  if ((await deps.countAssistantMessagesSince(since)) >= env.aiUsageCaps.maxAiCallsPerDay) {
+  // The one site-wide budget: chat replies plus fit analyses.
+  if ((await deps.countAiCallsSince(since)) >= env.aiUsageCaps.maxAiCallsPerDay) {
     throw new GlobalAiQuotaError()
   }
   if ((await deps.countAssistantMessagesByUserSince(userId, since)) >= caps.maxAiMessagesPerUserPerDay) {

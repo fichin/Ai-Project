@@ -8,7 +8,11 @@ import {
   ConversationQuotaError,
   UserAiQuotaError,
   aiCapsFor,
+  defaultChatDeps,
+  GlobalAiQuotaError,
 } from './chatService.js'
+import { countAiCallsSince } from '../db/aiUsageRepository.js'
+import { GLOBAL_DAILY_AI_LIMIT_MESSAGE } from '../config/chat.js'
 import { env } from '../config/env.js'
 import { AiProviderError } from './ai/AiProviderError.js'
 import { logger } from '../lib/logger.js'
@@ -25,7 +29,7 @@ function fakeDeps({ conversation = { id: 7 }, history = [], reply = 'AI reply', 
     getConversationByIdForUser: async () => conversation,
     countConversationsByUser: async () => 0,
     countAssistantMessages: async () => 0,
-    countAssistantMessagesSince: async () => 0,
+    countAiCallsSince: async () => 0,
     countAssistantMessagesByUserSince: async () => 0,
     listMessagesByConversation: async () => history,
     generateChatReply: async (messages) => {
@@ -193,4 +197,19 @@ test('a demo account is stopped at the demo daily cap, a real account is not', a
   if (env.aiUsageCaps.maxAiMessagesPerUserPerDay > demoCap) {
     await sendChatMessage({ conversationId: 7, message: 'hi', userId: 1 }, deps)
   }
+})
+
+// One site-wide AI budget for chat replies and fit analyses (PR 12): if
+// analyses used it up today, the chat must refuse too.
+test('the chat refuses once the site-wide budget is used up, analyses included', async () => {
+  const { deps, calls } = fakeDeps({ countAiCallsSince: async () => env.aiUsageCaps.maxAiCallsPerDay })
+  const error = await sendChatMessage({ conversationId: 7, message: 'hi', userId: 1 }, deps).catch((e) => e)
+  assert.ok(error instanceof GlobalAiQuotaError)
+  assert.equal(error.message, GLOBAL_DAILY_AI_LIMIT_MESSAGE)
+  assert.equal(calls.aiMessages, null, 'no AI call')
+})
+
+test('the chat checks the budget with the same shared count as the analyses', () => {
+  assert.equal(defaultChatDeps.countAiCallsSince, countAiCallsSince)
+  assert.equal('countAssistantMessagesSince' in defaultChatDeps, false, 'no second, chat-only count')
 })

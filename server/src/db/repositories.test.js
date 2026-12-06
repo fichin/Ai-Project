@@ -8,7 +8,8 @@ import { createSession, getSessionUser } from './sessionsRepository.js'
 import { createVerificationToken, consumeVerificationToken } from './emailVerificationRepository.js'
 import { createResetToken, consumeResetToken } from './passwordResetRepository.js'
 import { createConversation, touchConversation, setConversationTitle } from './conversationsRepository.js'
-import { createMessage, countAssistantMessagesSince, countAssistantMessagesByUserSince } from './messagesRepository.js'
+import { createMessage, countAssistantMessagesByUserSince } from './messagesRepository.js'
+import { countAiCallsSince } from './aiUsageRepository.js'
 import {
   createNotification,
   markNotificationRead,
@@ -107,7 +108,7 @@ test('AI quota counts use a Date boundary', async () => {
   const old = await createMessage(conversation.id, 'assistant', 'old')
   await db.query(`UPDATE messages SET created_at = now() - interval '2 days' WHERE id = $1`, [old.id])
 
-  assert.equal(await countAssistantMessagesSince(daysAgo(1)), 1)
+  assert.equal(await countAiCallsSince(daysAgo(1)), 1)
   assert.equal(await countAssistantMessagesByUserSince(userId, daysAgo(1)), 1)
 })
 

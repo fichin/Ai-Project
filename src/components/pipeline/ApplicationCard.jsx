@@ -1,4 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
+import { Link } from 'react-router-dom'
 import { formatDate } from '../../lib/formatDate'
 import Icon from '../icons/Icon'
 import MoveMenu from './MoveMenu'
@@ -80,6 +81,12 @@ function ApplicationCard({ application, onMove, onDelete }) {
           </span>
         </a>
       )}
+      <Link className="application-card-link" to={`/pipeline/${application.id}`}>
+        Job ad and fit check{' '}
+        <span className="sr-only">
+          for {jobPosting.title} at {jobPosting.company}
+        </span>
+      </Link>
       <div className="application-card-actions">
         <MoveMenu application={application} onMove={onMove} />
         <button
