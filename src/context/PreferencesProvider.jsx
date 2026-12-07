@@ -4,8 +4,25 @@ import { useAuth } from './useAuth'
 import { DEFAULT_PREFERENCES, applyPreferencesToDocument, forgetTheme, rememberTheme } from '../lib/preferences'
 import { fetchPreferences, updatePreferencesRequest } from '../components/preferences/preferencesApi'
 
+const CACHE_PREFIX = 'ai-project:preferences:'
+
 function cacheKey(userId) {
-  return `ai-project:preferences:${userId}`
+  return `${CACHE_PREFIX}${userId}`
+}
+
+// Removes every cached copy except `keepUserId`'s (none when signed out), so
+// a shared computer keeps nothing of a user who logged out or was replaced.
+function forgetCachedPreferences(keepUserId = null) {
+  try {
+    // Keys first, then remove: removing while looping by index shifts the
+    // later keys down and skips one after every removal.
+    const stale = Object.keys(localStorage).filter(
+      (key) => key.startsWith(CACHE_PREFIX) && key !== cacheKey(keepUserId),
+    )
+    stale.forEach((key) => localStorage.removeItem(key))
+  } catch {
+    // Storage blocked: then nothing was cached either.
+  }
 }
 
 function readCache(userId) {
@@ -45,12 +62,14 @@ export function PreferencesProvider({ children }) {
         // Signed out (login page included) is always the dark default, and
         // the next page load must not start in the last user's theme.
         forgetTheme()
+        forgetCachedPreferences()
         setPreferences(DEFAULT_PREFERENCES)
         applyPreferencesToDocument(DEFAULT_PREFERENCES)
         setIsLoading(false)
         return
       }
 
+      forgetCachedPreferences(user.id)
       const cached = readCache(user.id)
       if (cached) {
         setPreferences(cached)
