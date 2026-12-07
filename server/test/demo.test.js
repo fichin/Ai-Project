@@ -111,14 +111,63 @@ test('nobody can log in to a demo account with a password', async () => {
   assert.equal(login.status, 401)
 })
 
-test('an expired demo account is signed out at once, before any cleanup deletes it', async () => {
+// One read from every router behind requireAuth (see app.js), plus /auth/me.
+// The hourly cleanup only deletes expired rows later: until then, the check
+// in getSessionUser is all that keeps an expired session out.
+async function protectedPaths(visitor) {
+  const [application] = (await visitor.request('GET', '/applications')).body
+  return [
+    '/auth/me',
+    '/chat/status',
+    '/projects',
+    '/applications',
+    `/applications/${application.id}/analyses`,
+    '/documents',
+    '/agents',
+    '/conversations',
+    '/dashboard/summary',
+    '/activity',
+    '/notifications',
+    '/preferences',
+  ]
+}
+
+async function assertSignedOutEverywhere(visitor, paths) {
+  for (const path of paths) {
+    const res = await visitor.request('GET', path)
+    assert.equal(res.status, 401, `GET ${path} answered ${res.status}`)
+    assert.equal(res.body.error, 'Authentication required.')
+  }
+  assert.equal((await visitor.request('POST', '/projects', { name: 'After expiry' })).status, 401)
+}
+
+test('an expired demo account is signed out everywhere at once, before any cleanup deletes it', async () => {
   const visitor = await demoVisitor()
-  assert.equal((await visitor.request('GET', '/auth/me')).status, 200)
+  const paths = await protectedPaths(visitor)
+  for (const path of paths) {
+    assert.equal((await visitor.request('GET', path)).status, 200, `GET ${path} before expiry`)
+  }
 
   await app.pool.query(`UPDATE users SET expires_at = now() - interval '1 second' WHERE id = $1`, [visitor.user.id])
 
-  assert.equal((await visitor.request('GET', '/auth/me')).status, 401)
-  assert.equal((await visitor.request('GET', '/projects')).status, 401)
+  await assertSignedOutEverywhere(visitor, paths)
+  // Still in the database: it was refused, not cleaned up.
+  const { rows } = await app.pool.query('SELECT 1 FROM users WHERE id = $1', [visitor.user.id])
+  assert.equal(rows.length, 1)
+})
+
+// The other half of the check: the session's own expiry, while the user is
+// still valid. A demo session normally ends with its user; this proves the
+// session row is checked on its own too.
+test('an expired demo session is refused even while its account is still valid', async () => {
+  const visitor = await demoVisitor()
+  const paths = await protectedPaths(visitor)
+
+  await app.pool.query(`UPDATE sessions SET expires_at = now() - interval '1 second' WHERE user_id = $1`, [
+    visitor.user.id,
+  ])
+
+  await assertSignedOutEverywhere(visitor, paths)
 })
 
 test('a real account is not a demo account', async () => {

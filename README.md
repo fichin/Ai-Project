@@ -304,6 +304,18 @@ Render's disk, and a file whose database row can't be saved is removed again.
 is an `http:` or `https:` URL: `javascript:`, `data:` and `vbscript:` links
 would run code when clicked once the board shows them. Covered by route tests.
 
+**Sessions end on time, and the browser forgets the last user.** The server
+checks both the session's and the user's `expires_at` on every request, so an
+expired demo is signed out at once; the hourly cleanup only deletes the rows
+later. Integration tests cover every protected route. In the browser, when the
+signed-in person changes (logout, login, "Try the demo"), the TanStack Query
+cache is wiped: the query keys are not per user, so on a shared computer the
+next person could otherwise see the last one's cached pages for a moment.
+Requests still on their way with the old cookie are cancelled, and a slow
+session restore can't overwrite a newer sign-in. Logout also removes every
+cached copy of the user's preferences from `localStorage`; nothing is kept in
+`sessionStorage`. Covered by component tests.
+
 ## Architecture note: the Postgres migration
 
 The app originally ran on a single local SQLite file. It was migrated to

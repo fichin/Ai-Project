@@ -1,10 +1,22 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
+import { useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './AuthProvider'
 import { useAuth } from './useAuth'
 import { fetchCurrentUser, loginRequest, logoutRequest, startDemoRequest } from '../components/auth/authApi'
 
 vi.mock('../components/auth/authApi')
+
+// AuthProvider wipes the query cache on a user change, so it needs a client.
+function Providers({ children }) {
+  const [queryClient] = useState(() => new QueryClient())
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>{children}</AuthProvider>
+    </QueryClientProvider>
+  )
+}
 
 describe('AuthProvider — memoized context value', () => {
   beforeEach(() => {
@@ -12,7 +24,7 @@ describe('AuthProvider — memoized context value', () => {
   })
 
   it('keeps the same context value reference across a re-render when user/isLoading are unchanged', async () => {
-    const { result, rerender } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result, rerender } = renderHook(() => useAuth(), { wrapper: Providers })
 
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     const firstValue = result.current
@@ -23,7 +35,7 @@ describe('AuthProvider — memoized context value', () => {
   })
 
   it('keeps login/register/logout/updateProfile referentially stable across renders', async () => {
-    const { result, rerender } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result, rerender } = renderHook(() => useAuth(), { wrapper: Providers })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     const { login, logout, register, updateProfile } = result.current
 
@@ -38,7 +50,7 @@ describe('AuthProvider — memoized context value', () => {
   it('produces a new context value when the user actually changes (login)', async () => {
     loginRequest.mockResolvedValue({ user: { id: 1, name: 'Ada' } })
 
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result } = renderHook(() => useAuth(), { wrapper: Providers })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     const before = result.current
 
@@ -60,7 +72,7 @@ describe('AuthProvider — startDemo', () => {
     const demoUser = { id: 9, name: 'Demo visitor', isDemo: true, expiresAt: '2026-12-04T20:00:00.000Z' }
     startDemoRequest.mockResolvedValue({ user: demoUser })
 
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result } = renderHook(() => useAuth(), { wrapper: Providers })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     const { startDemo } = result.current
 
@@ -89,7 +101,7 @@ describe('AuthProvider — session restore retry on 401', () => {
       user: { id: 1, name: 'Ada' },
     })
 
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result } = renderHook(() => useAuth(), { wrapper: Providers })
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000)
@@ -104,7 +116,7 @@ describe('AuthProvider — session restore retry on 401', () => {
     vi.useFakeTimers()
     fetchCurrentUser.mockRejectedValue(makeUnauthorizedError())
 
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result } = renderHook(() => useAuth(), { wrapper: Providers })
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000)
@@ -118,7 +130,7 @@ describe('AuthProvider — session restore retry on 401', () => {
   it('does not retry a non-401 error', async () => {
     fetchCurrentUser.mockRejectedValueOnce(new Error('Internal server error'))
 
-    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const { result } = renderHook(() => useAuth(), { wrapper: Providers })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     expect(fetchCurrentUser).toHaveBeenCalledTimes(1)
@@ -136,7 +148,7 @@ describe('AuthProvider — logout', () => {
   })
 
   async function signedIn() {
-    const hook = renderHook(() => useAuth(), { wrapper: AuthProvider })
+    const hook = renderHook(() => useAuth(), { wrapper: Providers })
     await waitFor(() => expect(hook.result.current.user).toEqual({ id: 1, name: 'Ada' }))
     return hook
   }

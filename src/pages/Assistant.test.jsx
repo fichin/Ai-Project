@@ -29,7 +29,10 @@ window.HTMLElement.prototype.scrollIntoView = vi.fn()
 // suite run. Loading it here, before any test's timer starts, takes it out.
 // The hook returns the import's promise, so Vitest waits for the load to
 // finish before test 1 starts (a hook that returns nothing isn't waited for).
-beforeAll(() => import('../components/chat/MarkdownContent'))
+// Its limit is 30 s, not the default 10 s: 2.0-5.3 s in 8 measured full-suite
+// runs, but slow first runs went past 10 s. A slow load is not a failure;
+// a load that never ends still fails here.
+beforeAll(() => import('../components/chat/MarkdownContent'), 30_000)
 
 const conversation = { id: 1, title: 'First chat' }
 const conversation2 = { id: 2, title: 'Second chat' }

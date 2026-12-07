@@ -1,21 +1,26 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
+import { useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './AuthProvider'
 import { PreferencesProvider } from './PreferencesProvider'
 import { useAuth } from './useAuth'
 import { usePreferences } from './usePreferences'
 import { DEFAULT_PREFERENCES, THEME_STORAGE_KEY } from '../lib/preferences'
-import { fetchCurrentUser, updateProfileRequest } from '../components/auth/authApi'
+import { fetchCurrentUser, logoutRequest, updateProfileRequest } from '../components/auth/authApi'
 import { fetchPreferences, updatePreferencesRequest } from '../components/preferences/preferencesApi'
 
 vi.mock('../components/auth/authApi')
 vi.mock('../components/preferences/preferencesApi')
 
 function Wrapper({ children }) {
+  const [queryClient] = useState(() => new QueryClient())
   return (
-    <AuthProvider>
-      <PreferencesProvider>{children}</PreferencesProvider>
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <PreferencesProvider>{children}</PreferencesProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   )
 }
 
@@ -160,5 +165,59 @@ describe('PreferencesProvider — the theme on <html> and the device key', () =>
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
+  })
+})
+
+// Shared computers: after logout, the browser keeps nothing of the user.
+// (The theme key is already forgotten on logout, see above: the login page
+// is always dark.)
+describe('PreferencesProvider — no user data left in the browser storage', () => {
+  const ADA = { id: 1, name: 'Ada' }
+  const cachedPreferenceKeys = () => Object.keys(localStorage).filter((key) => key.startsWith('ai-project:preferences:'))
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+    fetchPreferences.mockResolvedValue({ ...DEFAULT_PREFERENCES, theme: 'light', defaultLandingPage: '/pipeline' })
+    logoutRequest.mockResolvedValue(null)
+  })
+
+  it('after logout, nothing of the user stays in localStorage or sessionStorage', async () => {
+    fetchCurrentUser.mockResolvedValue({ user: ADA })
+    const { result } = renderHook(() => ({ auth: useAuth(), prefs: usePreferences() }), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.prefs.preferences.theme).toBe('light'))
+    expect(cachedPreferenceKeys()).toEqual(['ai-project:preferences:1'])
+
+    await act(() => result.current.auth.logout())
+
+    await waitFor(() => expect(cachedPreferenceKeys()).toEqual([]))
+    expect(Object.keys(localStorage)).toEqual([])
+    expect(Object.keys(sessionStorage)).toEqual([])
+  })
+
+  it("signing in removes an earlier user's cached preferences, and keeps the new user's", async () => {
+    localStorage.setItem('ai-project:preferences:7', JSON.stringify({ ...DEFAULT_PREFERENCES, accent: 'cyan' }))
+    fetchCurrentUser.mockResolvedValue({ user: ADA })
+
+    const { result } = renderHook(() => usePreferences(), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.preferences.theme).toBe('light'))
+
+    expect(cachedPreferenceKeys()).toEqual(['ai-project:preferences:1'])
+  })
+
+  // Several demos on one browser leave several keys: removing them while
+  // looping over localStorage by index would skip every second one.
+  it('after logout, no cached preferences survive, however many users left one', async () => {
+    for (const id of [7, 8, 9]) {
+      localStorage.setItem(`ai-project:preferences:${id}`, JSON.stringify(DEFAULT_PREFERENCES))
+    }
+    fetchCurrentUser.mockResolvedValue({ user: ADA })
+    const { result } = renderHook(() => ({ auth: useAuth(), prefs: usePreferences() }), { wrapper: Wrapper })
+    await waitFor(() => expect(result.current.prefs.preferences.theme).toBe('light'))
+    expect(cachedPreferenceKeys()).toEqual(['ai-project:preferences:1'])
+
+    await act(() => result.current.auth.logout())
+
+    await waitFor(() => expect(cachedPreferenceKeys()).toEqual([]))
   })
 })

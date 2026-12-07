@@ -6,6 +6,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import DemoBanner from './DemoBanner'
 import Register from '../../pages/Register'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from '../../context/AuthProvider'
 import { usePreferences } from '../../context/usePreferences'
 import { fetchCurrentUser, logoutRequest } from '../auth/authApi'
@@ -21,15 +22,17 @@ describe('DemoBanner with the real AuthProvider', () => {
     logoutRequest.mockRejectedValue(new Error("Couldn't reach the server."))
 
     render(
-      <AuthProvider>
-        <MemoryRouter initialEntries={['/dashboard']}>
-          <Routes>
-            <Route path="/dashboard" element={<DemoBanner />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/assistant" element={<p>Back in the app</p>} />
-          </Routes>
-        </MemoryRouter>
-      </AuthProvider>,
+      <QueryClientProvider client={new QueryClient()}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/dashboard']}>
+            <Routes>
+              <Route path="/dashboard" element={<DemoBanner />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/assistant" element={<p>Back in the app</p>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
     )
 
     fireEvent.click(await screen.findByRole('button', { name: 'Create a free account' }))
