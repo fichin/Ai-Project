@@ -106,8 +106,9 @@ describe('AuthProvider — the query cache follows the signed-in user', () => {
           <Page />
         </Wrapper>,
       )
-      await waitFor(() => expect(auth.user).toEqual(OLD_DEMO))
-      expect(fetchSummary).toHaveBeenCalledTimes(1) // left with the old cookie
+      expect(await screen.findByText('Loading')).toBeInTheDocument()
+      // The page's request starts in an effect after the render: wait for it.
+      await waitFor(() => expect(fetchSummary).toHaveBeenCalledTimes(1)) // left with the old cookie
 
       await act(() => signIn(auth))
       await act(async () => answers.old.resolve({ conversations: 3 }))
