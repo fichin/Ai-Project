@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Assistant from './Assistant'
@@ -19,6 +19,17 @@ vi.mock('../context/useAuth')
 // scroll-to-bottom effect calls it on every messages/isTyping change, so
 // every test needs this stubbed the same way real browsers provide it.
 window.HTMLElement.prototype.scrollIntoView = vi.fn()
+
+// Assistant replies render through a lazily loaded Markdown renderer
+// (ChatMessage's lazy(() => import('./MarkdownContent'))). Loading it the
+// first time costs about 0.7 s on an idle machine and several seconds while
+// the full suite runs. Left to the first test that shows a reply, that load
+// kept running in the background into the next tests and starved them: the
+// "Retry... auto-selects" test took 3-4 s of its 5 s budget in every full
+// suite run. Loading it here, before any test's timer starts, takes it out.
+// The hook returns the import's promise, so Vitest waits for the load to
+// finish before test 1 starts (a hook that returns nothing isn't waited for).
+beforeAll(() => import('../components/chat/MarkdownContent'))
 
 const conversation = { id: 1, title: 'First chat' }
 const conversation2 = { id: 2, title: 'Second chat' }
@@ -82,6 +93,9 @@ describe('Assistant — conversations query', () => {
     expect(screen.getByText('Loading conversations...')).toBeInTheDocument()
 
     await waitFor(() => expect(screen.getByText('Hello')).toBeInTheDocument())
+    // The reply as rendered Markdown (a <p>), not the plain-text fallback shown
+    // while the renderer loads: no work of this test is left for the next one.
+    expect(await screen.findByText('Hi there', { selector: 'p' })).toBeInTheDocument()
     expect(fetchConversationMessages).toHaveBeenCalledWith(conversation.id, expect.anything())
     // "First chat" now appears both in the sidebar item and the topbar
     // title — getAllByText since the point is just "it rendered".
