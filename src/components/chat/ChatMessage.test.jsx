@@ -5,9 +5,11 @@ import ChatMessage from './ChatMessage'
 // ChatMessage lazy-loads MarkdownContent. Warming the module up front keeps
 // its first (slow, under full-suite load) transform out of each test's
 // findBy/waitFor timeout window.
+// 30 s, not the default 10 s: measured 1.5-2.2 s in 8 full-suite runs, but
+// slow first runs went past 10 s and failed the file (see Assistant.test.jsx).
 beforeAll(async () => {
   await import('./MarkdownContent')
-})
+}, 30_000)
 
 describe('ChatMessage — Markdown rendering', () => {
   it('renders bold text, lists, code blocks and safe links in assistant messages', async () => {
