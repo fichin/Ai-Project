@@ -164,6 +164,10 @@ export const env = {
     maxAiMessagesPerUserPerDay: intEnv('MAX_AI_MESSAGES_PER_USER_PER_DAY', 30),
     // CV-to-job fit analyses (PR 12); also counted in maxAiCallsPerDay.
     maxAnalysesPerUserPerDay: intEnv('MAX_ANALYSES_PER_USER_PER_DAY', 10),
+    // AI helper runs (PR 13a): one cap shared by the CV tailor, the cover
+    // letter and the interview coach, separate from the fit check's; also
+    // counted in maxAiCallsPerDay.
+    maxHelperRunsPerUserPerDay: intEnv('MAX_HELPER_RUNS_PER_USER_PER_DAY', 10),
     // Global kill switch, because a burst of new signups could get past the
     // per-user caps and run up a day's AI bill.
     maxAiCallsPerDay: intEnv('MAX_AI_CALLS_PER_DAY', 300),
@@ -175,6 +179,8 @@ export const env = {
       maxAiMessagesPerUserPerDay: intEnv('DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY', 10),
       // Every live analysis is a real AI call; the seeded report shows the rest.
       maxAnalysesPerUserPerDay: intEnv('DEMO_MAX_ANALYSES_PER_USER_PER_DAY', 2),
+      // Live helper runs; the seeded samples show the rest.
+      maxHelperRunsPerUserPerDay: intEnv('DEMO_MAX_HELPER_RUNS_PER_USER_PER_DAY', 2),
     },
   },
 }

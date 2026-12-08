@@ -27,7 +27,10 @@ const add = (a, b) => (a == null && b == null ? null : (a ?? 0) + (b ?? 0))
 // model, validate the answer like user input, retry once told what was wrong.
 // Always resolves, never throws: a result ready to save as succeeded (with
 // `output`) or failed (with `error`).
-export async function runStructuredTask({ label, messages, schema, validate, promptVersion, inputsHash }, { model, call }) {
+export async function runStructuredTask(
+  { label, messages, schema, schemaName, validate, promptVersion, inputsHash },
+  { model, call },
+) {
   const started = Date.now()
   let inputTokens = null
   let outputTokens = null
@@ -46,7 +49,8 @@ export async function runStructuredTask({ label, messages, schema, validate, pro
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     let answer
     try {
-      answer = await call({ messages, schema })
+      // The fit check names no schema, so its request stays exactly as before.
+      answer = await call(schemaName ? { messages, schema, schemaName } : { messages, schema })
     } catch (error) {
       // No retry on a 429: asking again at once only makes the limit worse.
       if (error instanceof AiBusyError) return finish({ status: 'failed', error: MESSAGES.busy })

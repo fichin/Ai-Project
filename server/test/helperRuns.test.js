@@ -1,0 +1,156 @@
+// AI helper runs through real HTTP, with the offline mock model (no Groq key
+// in tests): starting one, listing them, ownership, missing inputs and caps.
+import { startTestApp } from './helpers/app.js'
+import { test, before, after, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { makePdf } from './helpers/pdf.js'
+
+let app
+let ada
+
+before(async () => {
+  app = await startTestApp()
+})
+after(() => app.close())
+beforeEach(async () => {
+  await app.reset()
+  ada = await app.signedInUser()
+})
+
+const JOB_AD = 'Junior Frontend Developer. We need React, TypeScript and GraphQL.'
+const CV_TEXT = 'Ada Lovelace\nSkills: React, TypeScript, Vitest\nBuilt a kanban board with React for 40 club members.'
+
+async function applicationFor(user, rawText = JOB_AD) {
+  const { status, body } = await user.request('POST', '/applications', { company: 'Acme', title: 'Frontend Developer', rawText })
+  assert.equal(status, 201)
+  return body.id
+}
+
+async function cvFor(user, text = CV_TEXT) {
+  const { body } = await user.upload('/documents', { bytes: makePdf(), name: 'cv.pdf' })
+  const saved = await user.request('PATCH', `/documents/${body.id}`, { extractedText: text })
+  assert.equal(saved.status, 200)
+  return body.id
+}
+
+const run = (user, applicationId, documentId, helper = 'cv_tailor') =>
+  user.request('POST', `/applications/${applicationId}/helper-runs`, { helper, documentId })
+
+test('the CV tailor returns bullets, each quoting the CV, saved with its model and prompt', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+
+  const res = await run(ada, applicationId, documentId)
+
+  assert.equal(res.status, 201)
+  assert.equal(res.body.helper, 'cv_tailor')
+  assert.equal(res.body.status, 'succeeded')
+  assert.equal(res.body.model, 'mock')
+  assert.equal(res.body.promptVersion, 'cv-tailor.v1')
+  assert.equal(res.body.documentId, documentId)
+  assert.equal(res.body.documentFileName, 'cv.pdf')
+  assert.equal(res.body.isOutdated, false)
+  assert.ok(res.body.output.bullets.length >= 1)
+  for (const bullet of res.body.output.bullets) {
+    for (const quote of bullet.evidence) assert.ok(CV_TEXT.includes(quote), quote)
+  }
+  assert.equal('document_text' in res.body, false, 'the CV text is never sent back')
+})
+
+test('the list is newest first, and a changed CV marks a run out of date', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  const first = await run(ada, applicationId, documentId)
+  const second = await run(ada, applicationId, documentId)
+
+  const list = await ada.request('GET', `/applications/${applicationId}/helper-runs`)
+  assert.equal(list.status, 200)
+  assert.deepEqual(list.body.map((r) => r.id), [second.body.id, first.body.id])
+
+  await ada.request('PATCH', `/documents/${documentId}`, { extractedText: `${CV_TEXT}\nLanguages: English` })
+  const after = await ada.request('GET', `/applications/${applicationId}/helper-runs`)
+  assert.ok(after.body.every((r) => r.isOutdated))
+})
+
+test('an unknown helper, or one not built yet, is a 400', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  // null, not undefined: undefined would pick run()'s default, 'cv_tailor'.
+  for (const helper of ['job_scout', 'interview_coach', null]) {
+    const res = await run(ada, applicationId, documentId, helper)
+    assert.equal(res.status, 400, `helper ${helper}`)
+    assert.match(res.body.error, /Choose a helper/)
+  }
+})
+
+test("another user's application or CV is a 404, and nothing is saved", async () => {
+  const bob = await app.signedInUser()
+  const adaApplication = await applicationFor(ada)
+  const adaCv = await cvFor(ada)
+  const bobApplication = await applicationFor(bob)
+  const bobCv = await cvFor(bob)
+
+  assert.equal((await run(bob, adaApplication, bobCv)).status, 404)
+  assert.equal((await run(bob, bobApplication, adaCv)).status, 404)
+  assert.equal((await bob.request('GET', `/applications/${adaApplication}/helper-runs`)).status, 404)
+  const { rows } = await app.pool.query('SELECT count(*)::int AS n FROM helper_runs')
+  assert.equal(rows[0].n, 0)
+})
+
+test('without a job ad or CV text, it says what to add first', async () => {
+  const noAd = await applicationFor(ada, null)
+  const documentId = await cvFor(ada)
+  assert.match((await run(ada, noAd, documentId)).body.error, /Add the job ad text/)
+
+  const applicationId = await applicationFor(ada)
+  const emptyCv = await cvFor(ada, '   ')
+  const res = await run(ada, applicationId, emptyCv)
+  assert.equal(res.status, 400)
+  assert.match(res.body.error, /This CV has no text/)
+})
+
+// Caps pinned in helpers/env.js: 3 helper runs a day for a real account.
+test("the daily helper cap is a 429 that says how many, and it doesn't touch the fit check's", async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  for (let i = 0; i < 3; i += 1) assert.equal((await run(ada, applicationId, documentId)).status, 201)
+
+  const refused = await run(ada, applicationId, documentId)
+  assert.equal(refused.status, 429)
+  assert.equal(refused.body.error, "You've used your 3 AI helper runs for today. Try again tomorrow.")
+  const fit = await ada.request('POST', `/applications/${applicationId}/analyses`, { documentId })
+  assert.equal(fit.status, 201, 'the fit check has its own cap')
+})
+
+// One cap for all the helpers together, not one per helper. The cover letter
+// has no code yet, so its runs are inserted directly.
+test('runs of other helpers use up the same daily cap', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  const { rows } = await app.pool.query('SELECT user_id FROM applications WHERE id = $1', [applicationId])
+  for (let i = 0; i < 3; i += 1) {
+    await app.pool.query(
+      `INSERT INTO helper_runs (user_id, application_id, document_id, helper, status, output, model, prompt_version, inputs_hash, input_tokens)
+       VALUES ($1, $2, $3, 'cover_letter', 'succeeded', '{}', 'm', 'cover-letter.v1', 'h', 900)`,
+      [rows[0].user_id, applicationId, documentId],
+    )
+  }
+
+  const refused = await run(ada, applicationId, documentId, 'cv_tailor')
+  assert.equal(refused.status, 429)
+  assert.match(refused.body.error, /your 3 AI helper runs/)
+})
+
+test('a demo visitor gets 2 live helper runs a day', async () => {
+  const visitor = app.client()
+  assert.equal((await visitor.request('POST', '/demo')).status, 201)
+  // The seeded Northwind Labs application comes with its job ad.
+  const application = (await visitor.request('GET', '/applications')).body.find((a) => a.jobPosting.company === 'Northwind Labs')
+  const [cv] = (await visitor.request('GET', '/documents')).body
+
+  assert.equal((await run(visitor, application.id, cv.id)).status, 201)
+  assert.equal((await run(visitor, application.id, cv.id)).status, 201)
+  const third = await run(visitor, application.id, cv.id)
+  assert.equal(third.status, 429)
+  assert.match(third.body.error, /your 2 AI helper runs/)
+})

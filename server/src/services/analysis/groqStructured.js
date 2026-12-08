@@ -21,11 +21,12 @@ export class AiCallError extends Error {
   }
 }
 
-export function buildStructuredRequest({ model, messages, schema }) {
+// schemaName labels the schema for Groq; the fit check's stays 'fit_report'.
+export function buildStructuredRequest({ model, messages, schema, schemaName = 'fit_report' }) {
   return {
     model,
     messages,
-    response_format: { type: 'json_schema', json_schema: { name: 'fit_report', strict: true, schema } },
+    response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
     // Reasoning (gpt-oss) counts towards this too; a cut-off answer is invalid.
     max_tokens: 4096,
     // "low" keeps one analysis well inside the free tier's tokens per minute.
@@ -35,13 +36,13 @@ export function buildStructuredRequest({ model, messages, schema }) {
 
 // { content, inputTokens, outputTokens, cutOff }. Throws AiBusyError on a 429
 // and AiCallError otherwise. The key never appears in an error.
-export async function callGroqStructured({ apiKey, model, messages, schema, fetchImpl = fetch }) {
+export async function callGroqStructured({ apiKey, model, messages, schema, schemaName, fetchImpl = fetch }) {
   let response
   try {
     response = await fetchImpl(GROQ_CHAT_COMPLETIONS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify(buildStructuredRequest({ model, messages, schema })),
+      body: JSON.stringify(buildStructuredRequest({ model, messages, schema, schemaName })),
     })
   } catch (error) {
     throw new AiCallError(`Could not reach Groq: ${error.message}`)
