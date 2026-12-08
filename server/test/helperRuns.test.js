@@ -122,8 +122,34 @@ test("the daily helper cap is a 429 that says how many, and it doesn't touch the
   assert.equal(fit.status, 201, 'the fit check has its own cap')
 })
 
-// One cap for all the helpers together, not one per helper. The cover letter
-// has no code yet, so its runs are inserted directly.
+test('the cover letter writer returns paragraphs, each quoting the CV', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+
+  const res = await run(ada, applicationId, documentId, 'cover_letter')
+
+  assert.equal(res.status, 201)
+  assert.equal(res.body.helper, 'cover_letter')
+  assert.equal(res.body.status, 'succeeded')
+  assert.equal(res.body.promptVersion, 'cover-letter.v1')
+  assert.ok(res.body.output.paragraphs.length >= 2)
+  for (const paragraph of res.body.output.paragraphs) {
+    for (const quote of paragraph.evidence) assert.ok(CV_TEXT.includes(quote), quote)
+  }
+})
+
+test('a cover letter is refused once the CV tailor used up the day', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  for (let i = 0; i < 3; i += 1) assert.equal((await run(ada, applicationId, documentId, 'cv_tailor')).status, 201)
+
+  const refused = await run(ada, applicationId, documentId, 'cover_letter')
+  assert.equal(refused.status, 429)
+  assert.match(refused.body.error, /your 3 AI helper runs/)
+})
+
+// One cap for all the helpers together, not one per helper: the other way
+// round, with cover letter runs inserted directly.
 test('runs of other helpers use up the same daily cap', async () => {
   const applicationId = await applicationFor(ada)
   const documentId = await cvFor(ada)

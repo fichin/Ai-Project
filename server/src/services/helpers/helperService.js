@@ -5,7 +5,7 @@ import { getApplicationByIdForUser } from '../../db/applicationsRepository.js'
 import { getDocumentForUser } from '../../db/documentsRepository.js'
 import { countHelperRunsByUserSince, createHelperRun } from '../../db/helperRunsRepository.js'
 import { countAiCallsSince } from '../../db/aiUsageRepository.js'
-import { getHelperModel, isAvailableHelper, runHelper } from './runHelper.js'
+import { HELPERS, getHelperModel, isAvailableHelper, runHelper } from './runHelper.js'
 
 export class HelperError extends Error {
   constructor(status, message) {
@@ -16,7 +16,7 @@ export class HelperError extends Error {
 }
 
 export const HELPER_ERRORS = {
-  unknownHelper: 'Choose a helper: "cv_tailor".',
+  unknownHelper: `Choose a helper: ${Object.keys(HELPERS).map((kind) => `"${kind}"`).join(' or ')}.`,
   notSetUp: "AI helpers aren't set up on this server yet.",
   applicationNotFound: 'Application not found.',
   cvNotFound: 'CV not found.',

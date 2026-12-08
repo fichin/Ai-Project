@@ -3,10 +3,11 @@ import { callGroqStructured } from '../analysis/groqStructured.js'
 import { inputsHash } from '../analysis/pricing.js'
 import { runStructuredTask } from '../analysis/runStructuredTask.js'
 import { CV_TAILOR } from './cvTailor.js'
+import { COVER_LETTER } from './coverLetter.js'
 
-// The helpers that exist so far. The database also allows cover_letter and
-// interview_coach (0008); each is added here when its code lands.
-export const HELPERS = { [CV_TAILOR.kind]: CV_TAILOR }
+// The helpers that exist so far. The database also allows interview_coach
+// (0008); it is added here when its code lands (PR 13b).
+export const HELPERS = { [CV_TAILOR.kind]: CV_TAILOR, [COVER_LETTER.kind]: COVER_LETTER }
 
 export const isAvailableHelper = (kind) => Object.hasOwn(HELPERS, kind ?? '')
 
