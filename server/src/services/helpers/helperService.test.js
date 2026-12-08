@@ -60,8 +60,8 @@ test('a failed AI call (a Groq 429) is saved as failed and returned, not thrown'
   assert.equal(d.calls.saved[0].result, FAILED_BUSY)
 })
 
-test('an unknown helper, or one not built yet, is a 400', async () => {
-  for (const helper of ['job_scout', 'interview_coach', undefined]) {
+test('an unknown helper is a 400', async () => {
+  for (const helper of ['job_scout', 'salary_coach', undefined]) {
     const error = await refusal(deps(), { helper })
     assert.equal(error.status, 400)
     assert.equal(error.message, HELPER_ERRORS.unknownHelper)

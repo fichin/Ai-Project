@@ -72,11 +72,11 @@ test('the list is newest first, and a changed CV marks a run out of date', async
   assert.ok(after.body.every((r) => r.isOutdated))
 })
 
-test('an unknown helper, or one not built yet, is a 400', async () => {
+test('an unknown helper is a 400', async () => {
   const applicationId = await applicationFor(ada)
   const documentId = await cvFor(ada)
   // null, not undefined: undefined would pick run()'s default, 'cv_tailor'.
-  for (const helper of ['job_scout', 'interview_coach', null]) {
+  for (const helper of ['job_scout', 'salary_coach', null]) {
     const res = await run(ada, applicationId, documentId, helper)
     assert.equal(res.status, 400, `helper ${helper}`)
     assert.match(res.body.error, /Choose a helper/)
@@ -120,6 +120,36 @@ test("the daily helper cap is a 429 that says how many, and it doesn't touch the
   assert.equal(refused.body.error, "You've used your 3 AI helper runs for today. Try again tomorrow.")
   const fit = await ada.request('POST', `/applications/${applicationId}/analyses`, { documentId })
   assert.equal(fit.status, 201, 'the fit check has its own cap')
+})
+
+test('the interview coach returns questions quoting the job ad, with points quoting the CV', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+
+  const res = await run(ada, applicationId, documentId, 'interview_coach')
+
+  assert.equal(res.status, 201)
+  assert.equal(res.body.helper, 'interview_coach')
+  assert.equal(res.body.status, 'succeeded')
+  assert.equal(res.body.promptVersion, 'interview-coach.v1')
+  assert.ok(res.body.output.questions.length >= 3)
+  for (const question of res.body.output.questions) {
+    for (const quote of question.jobAdQuotes) assert.ok(JOB_AD.includes(quote), quote)
+    for (const point of question.answerPoints) {
+      for (const quote of point.evidence) assert.ok(CV_TEXT.includes(quote), quote)
+    }
+  }
+})
+
+// One cap for all three helpers: two CV tailor runs and a cover letter use
+// up the 3 a day, so the interview coach is refused too.
+test('the interview coach shares the daily helper cap', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  for (const helper of ['cv_tailor', 'cv_tailor', 'cover_letter']) {
+    assert.equal((await run(ada, applicationId, documentId, helper)).status, 201)
+  }
+  assert.equal((await run(ada, applicationId, documentId, 'interview_coach')).status, 429)
 })
 
 test('the cover letter writer returns paragraphs, each quoting the CV', async () => {
