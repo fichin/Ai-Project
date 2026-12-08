@@ -1,0 +1,92 @@
+.ai-helpers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ai-helpers-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-helpers-slot:empty {
+  display: none;
+}
+
+.helper-result {
+  /* Keeps the screen-reader-only labels (position: absolute) inside it, like
+     .fit-report: otherwise they stretch the page. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.helper-result-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.helper-result-heading {
+  margin: 0;
+  font-size: 18px;
+}
+
+.helper-result-outdated {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font-size: 14px;
+}
+
+.helper-result-items {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.helper-result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.helper-result-skill {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.helper-result-text {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.helper-result-quote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.helper-result-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}

@@ -20,6 +20,12 @@ vi.mock('../components/analysis/analysisApi', async (importOriginal) => ({
   startAnalysisRequest: vi.fn(),
 }))
 vi.mock('../components/cv/cvApi', async (importOriginal) => ({ ...(await importOriginal()), fetchDocuments: vi.fn() }))
+// The page also shows the AI helpers (PR 13a): no saved drafts here.
+vi.mock('../components/helpers/helpersApi', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchHelperRuns: vi.fn().mockResolvedValue([]),
+  startHelperRunRequest: vi.fn(),
+}))
 
 const APPLICATION = {
   id: 5,

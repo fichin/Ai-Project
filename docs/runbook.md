@@ -288,6 +288,62 @@ After merging:
 2. Run the SQL above: one row, `succeeded`, with tokens and a time.
 3. Try the demo: the Northwind Labs application shows the sample report.
 
+## AI helpers (Groq)
+
+The CV tailor and the cover letter writer (application page → **AI helpers**)
+use the fit check's setup: Groq with `GROQ_API_KEY`, the model
+`ANALYSIS_MODEL`, strict structured outputs, the same messages. Every run is
+saved in `helper_runs`, succeeded or failed, with its helper, model, prompt
+version, tokens, time and cost.
+
+**The same four messages as the fit check** (503 not set up, "AI is busy",
+"didn't answer", "didn't pass our checks"): see above. In the logs, search
+for `cv tailor:` or `cover letter:` instead of `fit analysis:`. A refused
+answer lists its reasons, for example `Bullet 2 quotes something that is not
+in the CV.` or `Paragraph 3 has a number its quotes don't contain: 400.`
+
+**Daily caps.** 10 runs per user and 2 per demo account per 24 hours, all
+helpers together and apart from the fit check's; the fit check's 5-a-minute
+speed limit, counted separately; and the site-wide `MAX_AI_CALLS_PER_DAY`,
+shared with the chat and the fit check.
+
+**Usage per helper** (Supabase → SQL editor, read-only):
+
+```sql
+SELECT date_trunc('day', created_at) AS day, helper, model, status, count(*),
+       sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens,
+       round(avg(latency_ms)) AS avg_ms
+FROM helper_runs
+WHERE created_at > now() - interval '7 days'
+GROUP BY 1, 2, 3, 4 ORDER BY 1 DESC, 2, 3, 4;
+```
+
+### Checklist for deploying the AI helpers (PR 13a)
+
+Before merging:
+
+1. Render (API service → Environment): `GROQ_API_KEY` is already set for
+   the fit check; nothing new is needed.
+2. Optional: `MAX_HELPER_RUNS_PER_USER_PER_DAY` (10) and
+   `DEMO_MAX_HELPER_RUNS_PER_USER_PER_DAY` (2). The defaults are the agreed
+   numbers; set them only to change them.
+3. Apply migration 0008 (`docs/database-migrations.md`, "Applying a new
+   migration to production"): backup first, `--check`, `--dry-run`, `--yes`,
+   `--check`. It only adds the `helper_runs` table, so the live code keeps
+   working. It must come **before** the merge: the new code reads
+   `helper_runs` in the site-wide AI budget and the demo seed, so without it
+   the chat, the fit check and "Try the demo" all answer 500.
+
+After merging:
+
+1. Let Render deploy the merge.
+2. With a real account: open an application with a job ad, choose a CV,
+   click **Tailor my CV bullets**, then **Draft a cover letter**. Each draft
+   should appear in 10–30 seconds, every line with its CV quotes.
+3. Run the SQL above: two rows, `succeeded`, with tokens and a time.
+4. Try the demo: the Northwind Labs application shows both sample drafts,
+   not marked out of date.
+
 ## After the fix
 
 1. Confirm that both URLs from the first check return ok.

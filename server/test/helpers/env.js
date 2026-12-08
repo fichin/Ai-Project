@@ -30,6 +30,9 @@ const forced = {
   // Fit analyses: small enough to reach, the demo's below the real users'.
   MAX_ANALYSES_PER_USER_PER_DAY: '3',
   DEMO_MAX_ANALYSES_PER_USER_PER_DAY: '2',
+  // AI helper runs, the same way.
+  MAX_HELPER_RUNS_PER_USER_PER_DAY: '3',
+  DEMO_MAX_HELPER_RUNS_PER_USER_PER_DAY: '2',
   // No Groq key above, so analyses use the offline mock model.
   ANALYSIS_MODEL: '',
   // Lowered only in test/demoLimits.test.js, which runs in its own process.

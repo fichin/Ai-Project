@@ -112,6 +112,52 @@ test('AI quota counts use a Date boundary', async () => {
   assert.equal(await countAssistantMessagesByUserSince(userId, daysAgo(1)), 1)
 })
 
+// One site-wide budget: a helper run that reached the model (tokens known)
+// spends it like a chat reply or a fit check; one Groq turned away does not.
+test('the site-wide AI budget counts helper runs that reached the model', async () => {
+  const { rows } = await db.query(
+    `WITH p AS (INSERT INTO job_postings (user_id, company, title) VALUES ($1, 'Acme', 'Dev') RETURNING id),
+          a AS (INSERT INTO applications (user_id, job_posting_id) SELECT $1, id FROM p RETURNING id),
+          d AS (INSERT INTO documents (user_id, extracted_text) VALUES ($1, 'CV') RETURNING id)
+     SELECT a.id AS application_id, d.id AS document_id FROM a, d`,
+    [userId],
+  )
+  const run = (fields) =>
+    db.query(
+      `INSERT INTO helper_runs (user_id, application_id, document_id, helper, status, output, error, model, prompt_version, inputs_hash, input_tokens)
+       VALUES ($1, $2, $3, 'cover_letter', $4, $5, $6, 'm', 'cover-letter.v1', 'h', $7)`,
+      [userId, rows[0].application_id, rows[0].document_id, ...fields],
+    )
+  await run(['failed', null, 'AI is busy, try again in a minute.', null])
+  assert.equal(await countAiCallsSince(daysAgo(1)), 0)
+
+  await run(['succeeded', '{}', null, 1200])
+  assert.equal(await countAiCallsSince(daysAgo(1)), 1)
+})
+
+// A daily budget: without the time filter, the all-time number of runs would
+// fill it up for good and stop every AI feature for everyone.
+test('the site-wide AI budget only counts helper runs from the last 24 hours', async () => {
+  const { rows } = await db.query(
+    `WITH p AS (INSERT INTO job_postings (user_id, company, title) VALUES ($1, 'Acme', 'Dev') RETURNING id),
+          a AS (INSERT INTO applications (user_id, job_posting_id) SELECT $1, id FROM p RETURNING id),
+          d AS (INSERT INTO documents (user_id, extracted_text) VALUES ($1, 'CV') RETURNING id)
+     SELECT a.id AS application_id, d.id AS document_id FROM a, d`,
+    [userId],
+  )
+  const runAgo = (interval) =>
+    db.query(
+      `INSERT INTO helper_runs (user_id, application_id, document_id, helper, status, output, model, prompt_version, inputs_hash, input_tokens, created_at)
+       VALUES ($1, $2, $3, 'cv_tailor', 'succeeded', '{}', 'm', 'cv-tailor.v1', 'h', 900, now() - $4::interval)`,
+      [userId, rows[0].application_id, rows[0].document_id, interval],
+    )
+  await runAgo('2 days')
+  assert.equal(await countAiCallsSince(daysAgo(1)), 0)
+
+  await runAgo('1 hour')
+  assert.equal(await countAiCallsSince(daysAgo(1)), 1)
+})
+
 test('dashboard trends, day buckets and activity feed', async () => {
   const conversation = await createConversation(userId, 'Chat')
   await createMessage(conversation.id, 'user', 'today')

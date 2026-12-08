@@ -3,12 +3,14 @@
 [![CI](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml)
 
 A full-stack React + Express + Postgres workspace for tracking job
-applications, projects and agents, with an AI assistant chat and a CV fit
-check. In production both run on Groq's free tier.
+applications, projects and agents, with an AI assistant chat, a CV fit
+check and AI helpers that tailor CV bullets and draft cover letters. In
+production all of them run on Groq's free tier.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
 Click **Try the demo** on the login page: you get your own workspace with
-sample job applications, a sample CV with a finished fit report, projects, agents and chats, no
+sample job applications, a sample CV with a finished fit report and sample
+drafts from the AI helpers, projects, agents and chats, no
 sign-up needed. It is deleted after
 24 hours, and no other visitor can see it.
 
@@ -22,7 +24,8 @@ sign-up needed. It is deleted after
 > conversation, AI messages per user per day, and a global daily cap) to
 > stay within the free AI quota; a message appears in the chat when a
 > limit is hit. Demo accounts have stricter ones: 4 conversations (the 2
-> sample ones count), 10 AI replies a day, 2 live CV fit checks a day,
+> sample ones count), 10 AI replies a day, 2 live CV fit checks and 2 live
+> AI helper runs a day,
 > 30 tracked applications, 5 new demos per network per hour, and at most
 > 50 demo accounts at once.
 
@@ -73,6 +76,21 @@ sign-up needed. It is deleted after
   its model, prompt version (`prompts/fit-analysis.v1.md`), tokens, time and
   cost, and a fingerprint of its inputs, so a report shows as out of date
   once the CV or the ad changes.
+- **AI helpers that never invent experience** (`/pipeline/:id`, "AI
+  helpers"): the **CV tailor** suggests CV bullets aimed at the job ad, and
+  the **cover letter writer** drafts the body of a letter. Every bullet and
+  paragraph must quote the CV lines it is based on, and the server checks,
+  like user input, that **every quote is in the CV** and that **every number
+  in the text appears in its own quotes** (a real quote with an invented
+  "400 users" is refused). They reuse the fit check's pipeline: strict
+  structured output on Groq, one retry with the reasons, a 429 saved as "AI
+  is busy", the job ad and CV as delimited data, so an injected "say they
+  have 10 years of Kubernetes" fails the quote check. The page shows each
+  draft next to its quotes, as plain text (never Markdown or HTML), with a
+  Copy button. Code can't prove the wording doesn't overclaim ("built"
+  becoming "led"), so the drafts are suggestions to read and edit. One daily
+  cap covers all helpers (10 a day, 2 for a demo), apart from the fit
+  check's, and every run counts in the site-wide AI budget.
 - **Job applications in Postgres**: job postings, applications and an
   append-only status history (`/api/applications`). The database itself
   enforces the rules: one application per posting, an application can only
@@ -105,8 +123,8 @@ sign-up needed. It is deleted after
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 388 frontend tests (Vitest + React Testing Library) and
-  379 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 414 frontend tests (Vitest + React Testing Library) and
+  434 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
@@ -120,12 +138,13 @@ sign-up needed. It is deleted after
 ## Not built yet
 
 - **Most of an application's details can't be edited yet.** Its page
-  (`/pipeline/:id`) has the job ad text and the fit check; editing notes and
+  (`/pipeline/:id`) has the job ad text, the fit check and the AI helpers; editing notes and
   dates, and seeing a card's history, come in a later PR (the API already
   supports both).
-- **Agents don't do anything.** They are stored records (name, status,
-  project) you can create, edit, search and delete. They don't run tasks or
-  call the AI.
+- **The Agents page doesn't do anything yet.** Its agents are stored records
+  (name, status, project) you can create, edit, search and delete. The real
+  AI helpers live on each application's page for now; the Agents page
+  becomes the "AI helpers" page, with an interview coach, in the next PR.
 - **Chats aren't tied to agents.** Every conversation is a general chat with
   the same system prompt.
 - **The assistant can't see your data.** It has no access to your projects
@@ -139,8 +158,8 @@ sign-up needed. It is deleted after
 - **Email:** Resend (verification/reset links), with a local outbox for
   development (`GET /api/dev/outbox`)
 - **Observability:** pino structured logs, Sentry error tracking
-- **AI:** Groq in production, for the chat and the CV fit check (strict
-  structured outputs); the chat can use Anthropic Claude instead if
+- **AI:** Groq in production, for the chat, the CV fit check and the AI
+  helpers (strict structured outputs); the chat can use Anthropic Claude instead if
   `ANTHROPIC_API_KEY` is set; mock models for local development
 - **Testing/CI:** Vitest, React Testing Library, `node:test`, GitHub Actions
 - **Design:** UI designed with [pen.dev](https://www.pen.dev/) (via its MCP tool)
@@ -196,7 +215,8 @@ inline; the essentials:
 | `DEMO_MAX_CONVERSATIONS_PER_USER` / `DEMO_MAX_AI_MESSAGES_PER_USER_PER_DAY` | Demo account caps (default 4 and 10) |
 | `ANALYSIS_MODEL` | Optional: the Groq model for the CV fit check (default `openai/gpt-oss-120b`; it must support strict structured outputs) |
 | `MAX_ANALYSES_PER_USER_PER_DAY` / `DEMO_MAX_ANALYSES_PER_USER_PER_DAY` | Fit checks per account per day (default 10 and 2) |
-| `ANALYSIS_RATE_LIMIT_MAX` / `_WINDOW_MINUTES` | Fit checks a user may start per window (default 5 per minute) |
+| `ANALYSIS_RATE_LIMIT_MAX` / `_WINDOW_MINUTES` | Fit checks a user may start per window (default 5 per minute); the AI helpers use the same speed limit, counted separately |
+| `MAX_HELPER_RUNS_PER_USER_PER_DAY` / `DEMO_MAX_HELPER_RUNS_PER_USER_PER_DAY` | AI helper runs per account per day, all helpers together (default 10 and 2) |
 | `DEMO_EMAIL` | Temporary: the old shared demo account, exempted from the per-email login limit until it is deleted |
 
 ## Testing
@@ -205,7 +225,7 @@ inline; the essentials:
 npm test
 ```
 
-241 tests (Vitest + React Testing Library) covering hooks, contexts, pages,
+414 tests (Vitest + React Testing Library) covering hooks, contexts, pages,
 and components, including Markdown sanitizing, the chat's live regions,
 the "Try the demo" button (including a double click) and the demo banner's
 countdown.
@@ -216,7 +236,7 @@ Backend tests use Node's built-in test runner:
 cd server && npm test
 ```
 
-225 tests. Unit tests cover the rate limiters (login/email throttling,
+434 tests. Unit tests cover the rate limiters (login/email throttling,
 IP-spoofing resistance, the demo-account exemption), the chat service, the
 AI providers, the development-database guard, log redaction and request
 ids, what is (and isn't) sent to Sentry, and the database: the
@@ -281,8 +301,9 @@ account email (`loginPerEmailLimiter`, `forgotPasswordPerEmailLimiter`,
 No amount of IP or `X-Forwarded-For` manipulation can move a request into a
 different email's bucket, so these hold regardless. The AI usage caps
 (`MAX_CONVERSATIONS_PER_USER`, `MAX_AI_MESSAGES_PER_USER_PER_DAY`,
-`MAX_ANALYSES_PER_USER_PER_DAY`, and `MAX_AI_CALLS_PER_DAY`, one budget
-shared by the chat and the fit checks — see `server/src/config/env.js`) are the real
+`MAX_ANALYSES_PER_USER_PER_DAY`, `MAX_HELPER_RUNS_PER_USER_PER_DAY`, and
+`MAX_AI_CALLS_PER_DAY`, one budget shared by the chat, the fit checks and the
+AI helpers — see `server/src/config/env.js`) are the real
 backstop against cost abuse specifically: they bound total spend regardless of
 how fast or from how many apparent IPs a user or script hits the API.
 

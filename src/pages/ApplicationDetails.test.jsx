@@ -7,6 +7,7 @@ import { ToastProvider } from '../components/toast/ToastProvider'
 import { fetchApplication, updateJobPostingRequest } from '../components/pipeline/applicationsApi'
 import { fetchAnalyses, startAnalysisRequest } from '../components/analysis/analysisApi'
 import { fetchDocuments } from '../components/cv/cvApi'
+import { fetchHelperRuns } from '../components/helpers/helpersApi'
 
 vi.mock('../components/pipeline/applicationsApi', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -19,6 +20,12 @@ vi.mock('../components/analysis/analysisApi', async (importOriginal) => ({
   startAnalysisRequest: vi.fn(),
 }))
 vi.mock('../components/cv/cvApi', async (importOriginal) => ({ ...(await importOriginal()), fetchDocuments: vi.fn() }))
+// The page also shows the AI helpers (PR 13a): no saved drafts here.
+vi.mock('../components/helpers/helpersApi', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchHelperRuns: vi.fn().mockResolvedValue([]),
+  startHelperRunRequest: vi.fn(),
+}))
 
 const JOB_AD = 'We need React, TypeScript and GraphQL.'
 
@@ -89,6 +96,7 @@ describe('Application page: job ad and fit check', () => {
     fetchApplication.mockReset().mockResolvedValue(application())
     fetchDocuments.mockReset().mockResolvedValue(CVS)
     fetchAnalyses.mockReset().mockResolvedValue([])
+    fetchHelperRuns.mockReset().mockResolvedValue([])
     startAnalysisRequest.mockReset()
     updateJobPostingRequest.mockReset()
   })
@@ -132,6 +140,31 @@ describe('Application page: job ad and fit check', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /Paste the full job ad/ }), { target: { value: 'We need Vue.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save job ad' }))
     expect(await screen.findByText(/This report is out of date/)).toBeInTheDocument()
+  })
+
+  // Same for the AI helpers' drafts (PR 13a).
+  it('after saving a new job ad, a helper draft shows as out of date', async () => {
+    const draft = {
+      id: 21,
+      helper: 'cv_tailor',
+      documentId: 1,
+      documentFileName: 'ada-cv.pdf',
+      status: 'succeeded',
+      output: { bullets: [{ skill: 'React', text: 'Built a React app.', evidence: ['Skills: React, TypeScript'] }] },
+      error: null,
+      model: 'openai/gpt-oss-120b',
+      createdAt: '2026-12-08T10:00:00.000Z',
+      isOutdated: false,
+    }
+    fetchHelperRuns.mockResolvedValueOnce([draft]).mockResolvedValue([{ ...draft, isOutdated: true }])
+    updateJobPostingRequest.mockResolvedValue({ id: 50, rawText: 'We need Vue.' })
+    renderPage()
+    await screen.findByRole('article', { name: 'Tailored CV bullets' })
+    expect(screen.queryByText(/This draft is out of date/)).toBeNull()
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Paste the full job ad/ }), { target: { value: 'We need Vue.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save job ad' }))
+    expect(await screen.findByText(/This draft is out of date/)).toBeInTheDocument()
   })
 
   it('without job ad text, Check my fit is disabled and says why', async () => {

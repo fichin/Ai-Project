@@ -134,6 +134,17 @@ export const analysisLimiter = rateLimit({
   handler: jsonRateLimitHandler('Too many fit analyses started. Please wait a minute and try again.'),
 })
 
+// The AI helpers, with the fit check's speed limit (ANALYSIS_RATE_LIMIT_*)
+// but their own count: same reason, a script can't hammer Groq with calls
+// the daily cap doesn't count.
+export const helperRunLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: env.rateLimits.analysis.windowMs,
+  max: env.rateLimits.analysis.max,
+  keyGenerator: (req) => String(req.user.id),
+  handler: jsonRateLimitHandler('Too many AI helper runs started. Please wait a minute and try again.'),
+})
+
 // Keyed by req.ip like the login limiter: the visitor has no account yet.
 // Mounted before any database work, so a flood is turned away cheaply.
 // The counts live in this process's memory: a restart (every Render deploy)

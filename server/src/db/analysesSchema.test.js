@@ -141,9 +141,11 @@ test('the indexes serve "latest report of an application" and the daily cap', as
 
 test('the down file returns the schema to exactly 0006 and keeps the users', async () => {
   await addAnalysis(await userWithApplicationAndCv('ada@example.com'))
-  const down = await readFile(new URL('../../migrations/down/0007_analyses.down.sql', import.meta.url), 'utf8')
+  const down = (name) => readFile(new URL(`../../migrations/down/${name}`, import.meta.url), 'utf8')
 
-  await db.exec(`BEGIN; ${down} DELETE FROM schema_migrations WHERE name = '0007_analyses.sql'; COMMIT;`)
+  // Newest first: 0008's helper_runs depends on the constraints 0007 added.
+  await db.exec(`BEGIN; ${await down('0008_helper_runs.down.sql')} ${await down('0007_analyses.down.sql')}
+    DELETE FROM schema_migrations WHERE name IN ('0007_analyses.sql', '0008_helper_runs.sql'); COMMIT;`)
 
   const upTo0006 = all.filter((m) => m.name <= '0006_documents.sql')
   assert.deepEqual(compareSchemas(await expectedSchemaFor(upTo0006), await describeSchema(db)), { missing: [], unexpected: [] })

@@ -7,7 +7,7 @@ const SYSTEM_PROMPT = readFileSync(new URL(`./prompts/${PROMPT_VERSION}.md`, imp
 
 // The data can't close its own block early: a "</cv>" typed into a CV would
 // otherwise end the data and let the rest read like instructions.
-function asData(text, tag) {
+export function asData(text, tag) {
   return text.replace(new RegExp(`</?\\s*${tag}\\s*>`, 'gi'), `[${tag} tag removed]`)
 }
 

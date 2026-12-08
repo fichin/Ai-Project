@@ -1,5 +1,7 @@
 import { PROMPT_VERSION } from '../services/analysis/prompt.js'
 import { inputsHash } from '../services/analysis/pricing.js'
+import { CV_TAILOR } from '../services/helpers/cvTailor.js'
+import { COVER_LETTER } from '../services/helpers/coverLetter.js'
 
 // Sample data for a new demo visitor: what a few weeks of real use looks like.
 // Later PRs add their own data here (PR 12 added a finished fit report).
@@ -314,6 +316,67 @@ export const SAMPLE_REPORT = {
   ],
 }
 
+// Finished drafts from the two AI helpers (PR 13a), for the same job and CV,
+// so a demo visitor sees them without spending a live run. Same rules as the
+// sample report: every quote is copied from SAMPLE_CV, every number is in its
+// own quotes (a test runs the real checks), and tokens are left unknown.
+const RECIPE_FINDER = 'Accessible recipe finder (React, TypeScript)'
+const RECIPE_SEARCH = 'Searchable list with debounced input; passes axe checks in light and dark mode.'
+const KANBAN = 'Kanban board with keyboard and screen-reader support, optimistic updates and rollback.'
+const TESTS_IN_CI = '300+ automated tests running in CI on every pull request.'
+const TESTING = 'Testing: Vitest, React Testing Library, node:test'
+export const SAMPLE_HELPER_OUTPUTS = {
+  cv_tailor: {
+    bullets: [
+      {
+        skill: 'React and TypeScript',
+        text: 'Built an accessible recipe finder in React and TypeScript, with a debounced search that passes axe checks in light and dark mode.',
+        evidence: [RECIPE_FINDER, RECIPE_SEARCH],
+      },
+      {
+        skill: 'Tests with Vitest and Testing Library',
+        text: 'Wrote 300+ automated tests with Vitest and React Testing Library, run in CI on every pull request.',
+        evidence: [TESTING, TESTS_IN_CI],
+      },
+      {
+        skill: 'Accessible components',
+        text: 'Built a kanban board that works fully with the keyboard and screen readers.',
+        evidence: [KANBAN],
+      },
+      {
+        skill: 'TanStack Query',
+        text: 'Used TanStack Query for optimistic updates with rollback on a kanban board.',
+        evidence: ['Frameworks: React, React Router, TanStack Query, Express', KANBAN],
+      },
+      {
+        skill: 'GitHub Actions',
+        text: 'Ran the test suite with GitHub Actions on every pull request.',
+        evidence: ['Tools: Git, GitHub Actions, Vite, PostgreSQL', TESTS_IN_CI],
+      },
+    ],
+  },
+  cover_letter: {
+    paragraphs: [
+      {
+        text: 'I am applying for the Junior Frontend Developer role in your product team. I am a self-taught frontend developer who builds accessible, well-tested React apps, and I am looking for my first role in a product team.',
+        evidence: ['Junior Frontend Developer', 'Self-taught frontend developer who builds accessible, well-tested React apps. Looking for a first role in a product team.'],
+      },
+      {
+        text: 'Your ad asks for tests with Vitest and Testing Library. I use both, and my job-hunt tracker runs 300+ automated tests in CI on every pull request.',
+        evidence: [TESTING, TESTS_IN_CI],
+      },
+      {
+        text: 'Accessibility matters to me. My kanban board works with the keyboard and screen readers, and my recipe finder passes axe checks in light and dark mode, so I would enjoy building an accessible component library with your designers.',
+        evidence: [KANBAN, RECIPE_SEARCH],
+      },
+      {
+        text: 'I also rebuilt the volunteer sign-up page for a local food bank, where clear inline validation cut form errors. I would bring the same care to your team.',
+        evidence: ['Volunteer web developer, local food bank (2025-2026)', 'Rebuilt the volunteer sign-up page; cut form errors by adding clear inline validation.'],
+      },
+    ],
+  },
+}
+
 const HOUR = 60 * 60 * 1000
 
 function ago(now, [days, hours]) {
@@ -521,6 +584,36 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     ],
   )
 
+  const sampleDrafts = [
+    [CV_TAILOR, [0, 20]],
+    [COVER_LETTER, [0, 19]],
+  ].map(([helper, at]) => ({
+    user_id: userId,
+    application_id: applicationId.get(postingId.get(SAMPLE_ANALYSIS_COMPANY)),
+    document_id: documents[0].id,
+    helper: helper.kind,
+    status: 'succeeded',
+    output: JSON.stringify(SAMPLE_HELPER_OUTPUTS[helper.kind]),
+    model: 'sample',
+    prompt_version: helper.promptVersion,
+    // Matches the seeded texts, so the drafts don't show as out of date.
+    inputs_hash: inputsHash({ cvText: SAMPLE_CV.text, jobAdText: northwind.rawText, promptVersion: helper.promptVersion }),
+    created_at: ago(now, at),
+  }))
+  const helperRunColumns = {
+    user_id: 'int',
+    application_id: 'int',
+    document_id: 'int',
+    helper: 'text',
+    status: 'text',
+    output: 'jsonb',
+    model: 'text',
+    prompt_version: 'text',
+    inputs_hash: 'text',
+    created_at: 'timestamptz',
+  }
+  await insertMany(client, 'helper_runs', helperRunColumns, sampleDrafts)
+
   // The same events the routes log when a user creates or changes things.
   const events = [
     ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
@@ -550,5 +643,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
     applicationEvents: applicationEvents.length,
     documents: documents.length,
     analyses: 1,
+    helperRuns: sampleDrafts.length,
   }
 }
