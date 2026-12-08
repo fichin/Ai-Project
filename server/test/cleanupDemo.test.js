@@ -43,7 +43,7 @@ async function rowsOwnedBy(userId) {
   const counts = {}
   for (const table of ['sessions', 'email_verification_tokens', 'password_reset_tokens', 'projects', 'agents',
     'conversations', 'activity_events', 'notifications', 'user_preferences', 'job_postings', 'applications',
-    'documents']) {
+    'documents', 'analyses', 'helper_runs']) {
     counts[table] = await q(`SELECT count(*)::int AS n FROM ${table} WHERE user_id = $1`)
   }
   // Append-only, but a cascade from a deleted user must still remove them.
@@ -63,7 +63,8 @@ test('an expired demo account is deleted together with everything it owns', asyn
   const visitor = await activeDemoVisitor()
   const before = await rowsOwnedBy(visitor.id)
   for (const table of ['sessions', 'projects', 'agents', 'conversations', 'messages', 'activity_events',
-    'notifications', 'user_preferences', 'job_postings', 'applications', 'application_events', 'documents']) {
+    'notifications', 'user_preferences', 'job_postings', 'applications', 'application_events', 'documents',
+    'analyses']) {
     assert.ok(before[table] > 0, `the visitor has rows in ${table} before the cleanup`)
   }
 

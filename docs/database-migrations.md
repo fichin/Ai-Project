@@ -235,6 +235,10 @@ so Postgres already undid all of it.
 2. Render → the API service → roll back to the deploy before the PR.
 
 What the down files lose:
+- `0008`: every saved AI helper run (tailored bullets, cover letters,
+  interview prep). Run it before `0007`'s: `helper_runs` depends on the
+  UNIQUE constraints `0007` added.
+- `0007`: every saved fit analysis.
 - `0006`: every document row (the uploaded CVs' text and where each file is).
   The PDFs stay in the storage bucket; delete them there or keep them.
 - `0005`: every job posting, application and status history. Real users'
