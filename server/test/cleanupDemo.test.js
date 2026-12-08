@@ -64,7 +64,7 @@ test('an expired demo account is deleted together with everything it owns', asyn
   const before = await rowsOwnedBy(visitor.id)
   for (const table of ['sessions', 'projects', 'agents', 'conversations', 'messages', 'activity_events',
     'notifications', 'user_preferences', 'job_postings', 'applications', 'application_events', 'documents',
-    'analyses']) {
+    'analyses', 'helper_runs']) {
     assert.ok(before[table] > 0, `the visitor has rows in ${table} before the cleanup`)
   }
 

@@ -10,7 +10,9 @@ import { daysAgo, setPostgresPoolForTests, withTransaction } from '../src/db/pos
 import { countAssistantMessagesByUserSince } from '../src/db/messagesRepository.js'
 import { countAiCallsSince } from '../src/db/aiUsageRepository.js'
 import { getUsageSeries } from '../src/db/dashboardRepository.js'
-import { SAMPLE_REPORT, seedDemoUser } from '../src/seed/demoSeed.js'
+import { SAMPLE_HELPER_OUTPUTS, SAMPLE_REPORT, seedDemoUser } from '../src/seed/demoSeed.js'
+import { countHelperRunsByUserSince } from '../src/db/helperRunsRepository.js'
+import { HELPERS } from '../src/services/helpers/runHelper.js'
 import { countAnalysesByUserSince } from '../src/db/analysesRepository.js'
 import { validateReport } from '../src/services/analysis/reportSchema.js'
 import { findFabricatedEvidence } from '../src/services/analysis/evidence.js'
@@ -27,6 +29,7 @@ const PER_USER = {
   applications: 'SELECT count(*)::int AS n FROM applications WHERE user_id = $1',
   documents: 'SELECT count(*)::int AS n FROM documents WHERE user_id = $1',
   analyses: 'SELECT count(*)::int AS n FROM analyses WHERE user_id = $1',
+  helperRuns: 'SELECT count(*)::int AS n FROM helper_runs WHERE user_id = $1',
   applicationEvents:
     'SELECT count(*)::int AS n FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1',
 }
@@ -85,6 +88,7 @@ test('seeds every table for that user, and reports what it seeded', async () => 
     applicationEvents: 19,
     documents: 1,
     analyses: 1,
+    helperRuns: 2,
   })
   assert.deepEqual(await countsFor(userId), summary)
 })
@@ -182,6 +186,7 @@ test('no seeded reply counts against the AI caps, for the user or the whole site
   assert.equal(await countAssistantMessagesByUserSince(userId, daysAgo(1)), 0)
   assert.equal(await countAiCallsSince(daysAgo(1)), 0)
   assert.equal(await countAnalysesByUserSince(userId, daysAgo(1)), 0, 'the sample report leaves both live checks')
+  assert.equal(await countHelperRunsByUserSince(userId, daysAgo(1)), 0, 'the sample drafts leave both live helper runs')
 })
 
 // The sample report must pass the same checks as a real AI answer: a quote
@@ -206,6 +211,33 @@ test('the sample fit report passes the real checks against the seeded CV and job
   assert.ok(rows[0].ad.includes('TanStack Query'))
 })
 
+// The sample drafts must pass the same checks as a real AI answer: a quote
+// that isn't in the sample CV would show the demo inventing experience.
+test('the sample CV bullets and cover letter pass the real checks against the seeded CV and job ad', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+  const { rows } = await database.pool.query(
+    `SELECT r.helper, r.output, r.model, r.input_tokens, r.prompt_version, r.inputs_hash, d.extracted_text AS cv, p.raw_text AS ad, p.company
+     FROM helper_runs r
+     JOIN documents d ON d.id = r.document_id
+     JOIN applications ap ON ap.id = r.application_id
+     JOIN job_postings p ON p.id = ap.job_posting_id
+     WHERE r.user_id = $1
+     ORDER BY r.helper`,
+    [userId],
+  )
+  assert.deepEqual(rows.map((r) => r.helper), ['cover_letter', 'cv_tailor'])
+  for (const row of rows) {
+    const helper = HELPERS[row.helper]
+    assert.equal(row.company, 'Northwind Labs')
+    assert.equal(row.model, 'sample')
+    assert.equal(row.input_tokens, null)
+    assert.equal(row.prompt_version, helper.promptVersion)
+    assert.deepEqual(row.output, SAMPLE_HELPER_OUTPUTS[row.helper])
+    assert.deepEqual(helper.validate(row.output, { cvText: row.cv, jobAdText: row.ad }), [], row.helper)
+  }
+})
+
 test('every seeded time is in the past, relative to when the seed ran', async () => {
   const now = new Date()
   const userId = await demoUser()
@@ -224,6 +256,7 @@ test('every seeded time is in the past, relative to when the seed ran', async ()
        UNION ALL SELECT e.created_at FROM application_events e JOIN applications a ON a.id = e.application_id WHERE a.user_id = $1
        UNION ALL SELECT updated_at FROM documents WHERE user_id = $1
        UNION ALL SELECT created_at FROM analyses WHERE user_id = $1
+       UNION ALL SELECT created_at FROM helper_runs WHERE user_id = $1
      ) times`,
     [userId],
   )
