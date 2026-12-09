@@ -185,6 +185,22 @@ describe('AI helpers on the application page', () => {
     expect(within(prep).getByText(/GraphQL is not in your CV/)).toHaveTextContent(/^To prepare:/)
   })
 
+  // A partial match: the CV answers part of the question, and the gap says
+  // what is still missing. Both must show.
+  it('a question with answer points and a gap shows both', async () => {
+    const both = {
+      question: 'How would you mentor our interns?',
+      jobAdQuotes: ['You will mentor interns.'],
+      answerPoints: [{ text: 'I taught 12 children at Code Club.', evidence: ['Taught 12 children at Code Club.'] }],
+      gap: 'Your CV shows teaching children, not developers: say how it carries over.',
+    }
+    fetchHelperRuns.mockResolvedValue([{ ...PREP, output: { questions: [both] } }])
+    renderHelpers()
+    const prep = await screen.findByRole('article', { name: 'Interview prep' })
+    expect(within(prep).getByText('I taught 12 children at Code Club.')).toBeInTheDocument()
+    expect(within(prep).getByText(/teaching children, not developers/)).toHaveTextContent(/^To prepare:/)
+  })
+
   it('runs the interview coach with the chosen CV', async () => {
     startHelperRunRequest.mockResolvedValue(PREP)
     renderHelpers()

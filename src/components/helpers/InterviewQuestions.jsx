@@ -12,13 +12,7 @@ function InterviewQuestions({ questions }) {
               <span className="sr-only">From the job ad: </span>“{quote}”
             </blockquote>
           ))}
-          {question.answerPoints.length === 0 ? (
-            question.gap.trim() !== '' && (
-              <p className="helper-result-gap">
-                <strong>To prepare:</strong> {question.gap}
-              </p>
-            )
-          ) : (
+          {question.answerPoints.length > 0 && (
             <ul className="helper-result-points">
               {question.answerPoints.map((point, pointIndex) => (
                 <li key={pointIndex} className="helper-result-item">
@@ -31,6 +25,13 @@ function InterviewQuestions({ questions }) {
                 </li>
               ))}
             </ul>
+          )}
+          {/* Any non-empty gap, also next to answer points (a partial match),
+              the same rule as Copy. */}
+          {question.gap.trim() !== '' && (
+            <p className="helper-result-gap">
+              <strong>To prepare:</strong> {question.gap}
+            </p>
           )}
         </li>
       ))}
