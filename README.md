@@ -2,16 +2,16 @@
 
 [![CI](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/fichin/Ai-Project/actions/workflows/ci.yml)
 
-A full-stack React + Express + Postgres workspace for tracking job
-applications, projects and agents, with an AI assistant chat, a CV fit
-check and AI helpers that tailor CV bullets and draft cover letters. In
-production all of them run on Groq's free tier.
+A full-stack React + Express + Postgres workspace for a job hunt: track
+applications and projects, check how a CV fits each job ad, and use AI
+helpers that tailor CV bullets, draft cover letters and prepare you for the
+interview, plus an AI assistant chat. In production all the AI runs on
+Groq's free tier.
 
 **Live demo:** [ai-project-phi-sand.vercel.app](https://ai-project-phi-sand.vercel.app)
 Click **Try the demo** on the login page: you get your own workspace with
-sample job applications, a sample CV with a finished fit report and sample
-drafts from the AI helpers, projects, agents and chats, no
-sign-up needed. It is deleted after
+sample job applications, a sample CV with a finished fit report, sample
+results from all three AI helpers, projects and chats, no sign-up needed. It is deleted after
 24 hours, and no other visitor can see it.
 
 ![The AI assistant chat rendering a Markdown reply with a heading, bold text, a list, a link and a code block](docs/chat-desktop.png)
@@ -77,12 +77,16 @@ sign-up needed. It is deleted after
   cost, and a fingerprint of its inputs, so a report shows as out of date
   once the CV or the ad changes.
 - **AI helpers that never invent experience** (`/pipeline/:id`, "AI
-  helpers"): the **CV tailor** suggests CV bullets aimed at the job ad, and
-  the **cover letter writer** drafts the body of a letter. Every bullet and
-  paragraph must quote the CV lines it is based on, and the server checks,
-  like user input, that **every quote is in the CV** and that **every number
-  in the text appears in its own quotes** (a real quote with an invented
-  "400 users" is refused). They reuse the fit check's pipeline: strict
+  helpers"): the **CV tailor** suggests CV bullets aimed at the job ad, the
+  **cover letter writer** drafts the body of a letter, and the **interview
+  coach** lists likely questions with points for the answers. Every bullet,
+  paragraph and answer point must quote the CV lines it is based on, and the
+  server checks, like user input, that **every quote is in the CV** and that
+  **every number in the text appears in its own quotes** (a real quote with
+  an invented "400 users" is refused). Each interview question must quote
+  the job ad line it comes from, checked against the job ad, and when the CV
+  has nothing for a question, the coach must say so in a "to prepare" gap
+  instead of inventing an answer. They reuse the fit check's pipeline: strict
   structured output on Groq, one retry with the reasons, a 429 saved as "AI
   is busy", the job ad and CV as delimited data, so an injected "say they
   have 10 years of Kubernetes" fails the quote check. The page shows each
@@ -90,7 +94,11 @@ sign-up needed. It is deleted after
   Copy button. Code can't prove the wording doesn't overclaim ("built"
   becoming "led"), so the drafts are suggestions to read and edit. One daily
   cap covers all helpers (10 a day, 2 for a demo), apart from the fit
-  check's, and every run counts in the site-wide AI budget.
+  check's, and every run counts in the site-wide AI budget. The **AI
+  helpers page** (`/agents`, which used to list decorative "agents")
+  explains the three helpers, shows today's usage and lists your recent
+  runs, each linking to its application; the dashboard counts helper runs
+  too.
 - **Job applications in Postgres**: job postings, applications and an
   append-only status history (`/api/applications`). The database itself
   enforces the rules: one application per posting, an application can only
@@ -123,13 +131,12 @@ sign-up needed. It is deleted after
   database that was built by hand (see
   [docs/database-migrations.md](docs/database-migrations.md)). Timestamps
   are `timestamptz`.
-- **Tests + CI**: 414 frontend tests (Vitest + React Testing Library) and
-  434 backend tests (`node:test`), including integration tests of the real
+- **Tests + CI**: 411 frontend tests (Vitest + React Testing Library) and
+  450 backend tests (`node:test`), including integration tests of the real
   API on Postgres 17 in CI, run with lint and a production build on every
   push and PR via GitHub Actions.
 - Also: email/password auth with verification and password reset, a
-  dashboard with an activity chart, project/agent CRUD with debounced
-  search, notifications, an activity feed, user preferences (theme: dark by
+  dashboard with an activity chart, project CRUD with debounced search, notifications, an activity feed, user preferences (theme: dark by
   default with no flash on load, light or system on request; accent,
   density, landing page), a Ctrl/Cmd+K command palette, and an
   accessibility pass (semantic HTML, keyboard navigation, ARIA labels,
@@ -141,14 +148,16 @@ sign-up needed. It is deleted after
   (`/pipeline/:id`) has the job ad text, the fit check and the AI helpers; editing notes and
   dates, and seeing a card's history, come in a later PR (the API already
   supports both).
-- **The Agents page doesn't do anything yet.** Its agents are stored records
-  (name, status, project) you can create, edit, search and delete. The real
-  AI helpers live on each application's page for now; the Agents page
-  becomes the "AI helpers" page, with an interview coach, in the next PR.
-- **Chats aren't tied to agents.** Every conversation is a general chat with
-  the same system prompt.
-- **The assistant can't see your data.** It has no access to your projects
-  or agents, and the system prompt tells it not to invent details about them.
+- **The old agents are retired, not deleted yet.** The `agents` table and
+  its rows stay in the database (nothing reads or writes them any more) and
+  are dropped by a later migration, after a backup.
+- **The assistant can't see your data.** Every conversation is a general
+  chat with the same system prompt; it has no access to your applications,
+  CV or projects, and the system prompt tells it not to invent details
+  about them.
+- **No measured quality yet.** The helpers' checks catch invented quotes
+  and numbers, but not wording that overclaims; an evaluation set that
+  measures this comes in the next PR.
 
 ## Tech stack
 
@@ -225,7 +234,7 @@ inline; the essentials:
 npm test
 ```
 
-414 tests (Vitest + React Testing Library) covering hooks, contexts, pages,
+411 tests (Vitest + React Testing Library) covering hooks, contexts, pages,
 and components, including Markdown sanitizing, the chat's live regions,
 the "Try the demo" button (including a double click) and the demo banner's
 countdown.
@@ -236,7 +245,7 @@ Backend tests use Node's built-in test runner:
 cd server && npm test
 ```
 
-434 tests. Unit tests cover the rate limiters (login/email throttling,
+450 tests. Unit tests cover the rate limiters (login/email throttling,
 IP-spoofing resistance, the demo-account exemption), the chat service, the
 AI providers, the development-database guard, log redaction and request
 ids, what is (and isn't) sent to Sentry, and the database: the

@@ -290,17 +290,23 @@ After merging:
 
 ## AI helpers (Groq)
 
-The CV tailor and the cover letter writer (application page → **AI helpers**)
-use the fit check's setup: Groq with `GROQ_API_KEY`, the model
+The CV tailor, the cover letter writer and the interview coach (application
+page → **AI helpers**) use the fit check's setup: Groq with `GROQ_API_KEY`, the model
 `ANALYSIS_MODEL`, strict structured outputs, the same messages. Every run is
 saved in `helper_runs`, succeeded or failed, with its helper, model, prompt
 version, tokens, time and cost.
 
 **The same four messages as the fit check** (503 not set up, "AI is busy",
 "didn't answer", "didn't pass our checks"): see above. In the logs, search
-for `cv tailor:` or `cover letter:` instead of `fit analysis:`. A refused
-answer lists its reasons, for example `Bullet 2 quotes something that is not
-in the CV.` or `Paragraph 3 has a number its quotes don't contain: 400.`
+for `cv tailor:`, `cover letter:` or `interview prep:` instead of
+`fit analysis:`. A refused answer lists its reasons, for example `Bullet 2
+quotes something that is not in the CV.`, `Paragraph 3 has a number its
+quotes don't contain: 400.` or `Question 2 quotes something that is not in
+the job ad.`
+
+**Where users see it.** Each application's page has the helpers; the **AI
+helpers** page (`/agents`, the URL of the old Agents page) shows today's usage
+and the recent runs from `GET /api/helper-runs`, and the dashboard counts them.
 
 **Daily caps.** 10 runs per user and 2 per demo account per 24 hours, all
 helpers together and apart from the fit check's; the fit check's 5-a-minute
@@ -343,6 +349,31 @@ After merging:
 3. Run the SQL above: two rows, `succeeded`, with tokens and a time.
 4. Try the demo: the Northwind Labs application shows both sample drafts,
    not marked out of date.
+
+### Checklist for deploying the interview coach and the AI helpers page (PR 13b)
+
+No migration and no new environment variables: 0008 already allows
+`interview_coach`, and the caps are the same.
+
+Before merging: nothing. The `agents` table stays; nothing reads or writes
+it any more, and a later migration drops it after a backup.
+
+After merging:
+
+1. Let Vercel and Render deploy the merge. For the few minutes when one is
+   live and the other isn't yet, the AI helpers page can show an error with
+   **Retry**, and the dashboard shows "0 of 0 used today". Both fix
+   themselves once both deploys finish.
+2. With a real account: open an application with a job ad, click
+   **Prepare for the interview**. 3–5 questions should appear in 10–30
+   seconds, each with its job ad quote, and every answer point with its CV
+   quotes.
+3. Open **AI helpers** in the sidebar: today's usage and the run you just
+   made, linking back to the application. The dashboard shows the same run.
+4. Run the usage SQL above: an `interview_coach` row, `succeeded`, with
+   tokens and a time.
+5. Try the demo: Northwind Labs shows all three samples, none marked out of
+   date, and the demo's dashboard and AI helpers page show them.
 
 ## After the fix
 

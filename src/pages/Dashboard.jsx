@@ -83,8 +83,10 @@ function Dashboard() {
               <StatCard
                 icon="bot"
                 label="AI helper runs"
-                value={data?.stats.helperRuns.total}
-                secondary={`${data?.stats.helperRuns.usedToday ?? 0} of ${data?.stats.helperRuns.dailyCap ?? 0} used today`}
+                // ?. on helperRuns: during a deploy this page can briefly
+                // talk to the old API, which doesn't send it yet.
+                value={data?.stats.helperRuns?.total}
+                secondary={`${data?.stats.helperRuns?.usedToday ?? 0} of ${data?.stats.helperRuns?.dailyCap ?? 0} used today`}
                 isLoading={isShowingLoadingState}
               />
               <StatCard

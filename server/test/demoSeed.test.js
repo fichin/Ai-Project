@@ -86,7 +86,7 @@ test('seeds every table for that user, and reports what it seeded', async () => 
     applicationEvents: 19,
     documents: 1,
     analyses: 1,
-    helperRuns: 2,
+    helperRuns: 3,
   })
   assert.deepEqual(await countsFor(userId), summary)
 })
@@ -214,7 +214,7 @@ test('the sample fit report passes the real checks against the seeded CV and job
 
 // The sample drafts must pass the same checks as a real AI answer: a quote
 // that isn't in the sample CV would show the demo inventing experience.
-test('the sample CV bullets and cover letter pass the real checks against the seeded CV and job ad', async () => {
+test('the sample CV bullets, cover letter and interview prep pass the real checks against the seeded CV and job ad', async () => {
   const userId = await demoUser()
   await seed(userId)
   const { rows } = await database.pool.query(
@@ -227,7 +227,7 @@ test('the sample CV bullets and cover letter pass the real checks against the se
      ORDER BY r.helper`,
     [userId],
   )
-  assert.deepEqual(rows.map((r) => r.helper), ['cover_letter', 'cv_tailor'])
+  assert.deepEqual(rows.map((r) => r.helper), ['cover_letter', 'cv_tailor', 'interview_coach'])
   for (const row of rows) {
     const helper = HELPERS[row.helper]
     assert.equal(row.company, 'Northwind Labs')
@@ -237,6 +237,12 @@ test('the sample CV bullets and cover letter pass the real checks against the se
     assert.deepEqual(row.output, SAMPLE_HELPER_OUTPUTS[row.helper])
     assert.deepEqual(helper.validate(row.output, { cvText: row.cv, jobAdText: row.ad }), [], row.helper)
   }
+  // The prep shows every case: a full answer, a partial one (points and a
+  // gap), and a question the CV can't answer (only a gap).
+  const { questions } = SAMPLE_HELPER_OUTPUTS.interview_coach
+  assert.ok(questions.some((q) => q.answerPoints.length > 0 && q.gap === ''))
+  assert.ok(questions.some((q) => q.answerPoints.length > 0 && q.gap !== ''))
+  assert.ok(questions.some((q) => q.answerPoints.length === 0 && q.gap !== ''))
 })
 
 test('every seeded time is in the past, relative to when the seed ran', async () => {

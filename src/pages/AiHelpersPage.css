@@ -85,3 +85,9 @@
     padding: 36px 20px 60px;
   }
 }
+
+.ai-helpers-page-how a {
+  color: var(--accent-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -103,6 +103,17 @@ describe('Dashboard — summary query', () => {
     expect(within(recent).getByRole('link', { name: 'All AI helpers' })).toHaveAttribute('href', '/agents')
   })
 
+  // While a deploy is in progress the new page can briefly talk to the old
+  // API, which has stats.agents instead: the page must still render.
+  it('an older API without helper runs still renders the dashboard', async () => {
+    const oldStats = { ...summary.stats, agents: { total: 3, active: 1 } }
+    delete oldStats.helperRuns
+    fetchDashboardSummary.mockResolvedValue({ ...summary, stats: oldStats, recentHelperRuns: undefined })
+    renderDashboard()
+    expect(await screen.findByText('0 of 0 used today')).toBeInTheDocument()
+    expect(screen.getByText('No AI helper runs yet.')).toBeInTheDocument()
+  })
+
   it('without helper runs, points to the applications', async () => {
     fetchDashboardSummary.mockResolvedValue(summary)
     renderDashboard()

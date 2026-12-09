@@ -110,3 +110,12 @@
     padding: 28px 18px 60px;
   }
 }
+
+/* Links inside a muted note ("Add a CV on My CV"): the accent colour, like
+   links in the chat, not the browser's default blue or visited purple, which
+   are hard to read on the dark theme. */
+.details-muted a {
+  color: var(--accent-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

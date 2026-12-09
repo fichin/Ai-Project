@@ -198,13 +198,13 @@ test('runs of other helpers use up the same daily cap', async () => {
 })
 
 // The seeded drafts must not look stale the moment the demo starts.
-test('a demo visitor sees the two sample drafts, neither out of date', async () => {
+test('a demo visitor sees the three samples, none out of date', async () => {
   const visitor = app.client()
   assert.equal((await visitor.request('POST', '/demo')).status, 201)
   const application = (await visitor.request('GET', '/applications')).body.find((a) => a.jobPosting.company === 'Northwind Labs')
 
   const runs = (await visitor.request('GET', `/applications/${application.id}/helper-runs`)).body
-  assert.deepEqual(runs.map((r) => r.helper).sort(), ['cover_letter', 'cv_tailor'])
+  assert.deepEqual(runs.map((r) => r.helper).sort(), ['cover_letter', 'cv_tailor', 'interview_coach'])
   for (const draft of runs) {
     assert.equal(draft.model, 'sample')
     assert.equal(draft.isOutdated, false, draft.helper)
