@@ -23,6 +23,29 @@ export const HELPER_INFO = {
     items: (output) => output.paragraphs,
     asText: (output) => output.paragraphs.map((paragraph) => paragraph.text).join('\n\n'),
   },
+  interview_coach: {
+    title: 'Interview prep',
+    action: 'Prepare for the interview',
+    pending: 'Writing likely interview questions for this job. This can take up to 30 seconds.',
+    empty: 'No interview prep yet.',
+    lastFailed: 'Your last interview prep',
+    copyLabel: 'Copy the prep',
+    copied: 'Copied the interview prep.',
+    // Questions have their own layout (InterviewQuestions), not a flat list.
+    items: null,
+    asText: (output) =>
+      output.questions
+        .map((question, index) =>
+          [
+            `${index + 1}. ${question.question}`,
+            ...question.answerPoints.map((point) => `- ${point.text}`),
+            question.gap.trim() && `To prepare: ${question.gap}`,
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        )
+        .join('\n\n'),
+  },
 }
 
 export const HELPER_KINDS = Object.keys(HELPER_INFO)

@@ -58,6 +58,28 @@ const LETTER = run({
   },
 })
 
+const PREP = run({
+  id: 24,
+  helper: 'interview_coach',
+  promptVersion: 'interview-coach.v1',
+  output: {
+    questions: [
+      {
+        question: 'Tell me about a React project you built.',
+        jobAdQuotes: ['We need React.'],
+        answerPoints: [{ text: 'I built a kanban board used by 40 people.', evidence: ['Built a kanban board with React, used by 40 people.'] }],
+        gap: '',
+      },
+      {
+        question: 'Have you used GraphQL?',
+        jobAdQuotes: ['GraphQL is a plus.'],
+        answerPoints: [],
+        gap: 'GraphQL is not in your CV. Say so, and how you would learn it.',
+      },
+    ],
+  },
+})
+
 function renderHelpers(application = APPLICATION) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
@@ -80,14 +102,16 @@ describe('AI helpers on the application page', () => {
     startHelperRunRequest.mockReset()
   })
 
-  it('explains that drafts only use the CV, and offers both helpers', async () => {
+  it('explains that drafts only use the CV, and offers all three helpers', async () => {
     renderHelpers()
     const card = await section()
     expect(within(card).getByText(/based only on your CV/)).toBeInTheDocument()
     expect(await within(card).findByRole('button', { name: 'Tailor my CV bullets' })).toBeEnabled()
     expect(within(card).getByRole('button', { name: 'Draft a cover letter' })).toBeEnabled()
+    expect(within(card).getByRole('button', { name: 'Prepare for the interview' })).toBeEnabled()
     expect(within(card).getByText('No CV bullets yet.')).toBeInTheDocument()
     expect(within(card).getByText('No cover letter yet.')).toBeInTheDocument()
+    expect(within(card).getByText('No interview prep yet.')).toBeInTheDocument()
   })
 
   it('without job ad text, the helpers are disabled and say why', async () => {
@@ -95,6 +119,7 @@ describe('AI helpers on the application page', () => {
     const card = await section()
     expect(await within(card).findByRole('button', { name: 'Tailor my CV bullets' })).toBeDisabled()
     expect(within(card).getByRole('button', { name: 'Draft a cover letter' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Prepare for the interview' })).toBeDisabled()
     expect(within(card).getByText(/Save the job ad text above first/)).toBeInTheDocument()
   })
 
@@ -143,6 +168,51 @@ describe('AI helpers on the application page', () => {
     const letter = await screen.findByRole('article', { name: 'Cover letter draft' })
     expect(within(letter).getByText('I am applying for the Junior Frontend Developer role.')).toBeInTheDocument()
     expect(within(letter).getAllByText(/From your CV:/)).toHaveLength(2)
+  })
+
+  it('shows interview prep: each question with its job ad quote, CV-quoted answer points and the gap', async () => {
+    fetchHelperRuns.mockResolvedValue([PREP])
+    renderHelpers()
+    const prep = await screen.findByRole('article', { name: 'Interview prep' })
+    const [react, graphql] = within(prep).getAllByRole('heading', { level: 4 })
+    expect(react).toHaveTextContent('Tell me about a React project you built.')
+    expect(graphql).toHaveTextContent('Have you used GraphQL?')
+    const [adQuote, secondAdQuote] = within(prep).getAllByText('From the job ad:').map((label) => label.closest('blockquote'))
+    expect(adQuote).toHaveTextContent('We need React.')
+    expect(secondAdQuote).toHaveTextContent('GraphQL is a plus.')
+    expect(within(prep).getByText('I built a kanban board used by 40 people.')).toBeInTheDocument()
+    expect(within(prep).getByText('From your CV:').closest('blockquote')).toHaveTextContent('used by 40 people.')
+    expect(within(prep).getByText(/GraphQL is not in your CV/)).toHaveTextContent(/^To prepare:/)
+  })
+
+  it('runs the interview coach with the chosen CV', async () => {
+    startHelperRunRequest.mockResolvedValue(PREP)
+    renderHelpers()
+    const card = await section()
+    fireEvent.click(await within(card).findByRole('button', { name: 'Prepare for the interview' }))
+    await waitFor(() => expect(startHelperRunRequest).toHaveBeenCalledWith(5, 'interview_coach', 1))
+    expect(await within(card).findByRole('article', { name: 'Interview prep' })).toBeInTheDocument()
+  })
+
+  it('copies the interview prep as plain text: questions, points and gaps, no quotes', async () => {
+    const writeText = vi.fn().mockResolvedValue()
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    fetchHelperRuns.mockResolvedValue([PREP])
+    renderHelpers()
+    const prep = await screen.findByRole('article', { name: 'Interview prep' })
+    fireEvent.click(within(prep).getByRole('button', { name: 'Copy the prep' }))
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        [
+          '1. Tell me about a React project you built.',
+          '- I built a kanban board used by 40 people.',
+          '',
+          '2. Have you used GraphQL?',
+          'To prepare: GraphQL is not in your CV. Say so, and how you would learn it.',
+        ].join('\n'),
+      ),
+    )
+    expect(await screen.findByText('Copied the interview prep.')).toBeInTheDocument()
   })
 
   it('copies the text alone, without the quotes, and says so', async () => {

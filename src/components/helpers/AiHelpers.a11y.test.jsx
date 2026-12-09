@@ -38,6 +38,19 @@ const LETTER = {
   output: { paragraphs: [{ text: 'I am applying.', evidence: ['Skills: React'] }, { text: 'I like React.', evidence: ['Skills: React'] }] },
 }
 
+const PREP = {
+  ...BULLETS,
+  id: 24,
+  helper: 'interview_coach',
+  isOutdated: false,
+  output: {
+    questions: [
+      { question: 'Why React?', jobAdQuotes: ['We need React.'], answerPoints: [{ text: 'I use React.', evidence: ['Skills: React'] }], gap: '' },
+      { question: 'Have you used GraphQL?', jobAdQuotes: ['We need React.'], answerPoints: [], gap: 'Not in your CV yet.' },
+    ],
+  },
+}
+
 function renderHelpers({ documents = [{ id: 1, fileName: 'ada-cv.pdf' }], runs = [] } = {}) {
   fetchDocuments.mockResolvedValue(documents)
   fetchHelperRuns.mockResolvedValue(runs)
@@ -64,9 +77,9 @@ describe('AI helpers accessibility (axe, WCAG A and AA)', { timeout: 15_000 }, (
     expect(await axeViolations()).toEqual([])
   })
 
-  it('with both drafts, one out of date', async () => {
-    renderHelpers({ runs: [LETTER, BULLETS] })
-    await screen.findByRole('article', { name: 'Cover letter draft' })
+  it('with all three results, one out of date', async () => {
+    renderHelpers({ runs: [PREP, LETTER, BULLETS] })
+    await screen.findByRole('article', { name: 'Interview prep' })
     expect(await axeViolations()).toEqual([])
   })
 

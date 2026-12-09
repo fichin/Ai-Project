@@ -4,12 +4,13 @@ import { formatDate } from '../../lib/formatDate'
 import { cvName } from '../cv/cvName'
 import { useToast } from '../toast/useToast'
 import { HELPER_INFO } from './helperInfo'
+import InterviewQuestions from './InterviewQuestions'
 
 // "mock" runs locally without a Groq key; "sample" is the demo's seeded run.
 const MODEL_LABELS = { mock: 'offline mock model', sample: 'sample made for the demo' }
 
-// One succeeded run: each bullet or paragraph next to the CV lines it is based
-// on, so the reader can check it. Shown as plain text, never as HTML.
+// One succeeded run: each bullet, paragraph or answer point next to the lines
+// it is based on, so the reader can check it. Shown as plain text, never as HTML.
 function HelperResult({ run }) {
   const headingId = useId()
   const { showToast } = useToast()
@@ -50,19 +51,23 @@ function HelperResult({ run }) {
         </p>
       )}
 
-      <ol className="helper-result-items">
-        {info.items(run.output).map((item, index) => (
-          <li key={index} className="helper-result-item">
-            {item.skill && <span className="helper-result-skill">For: {item.skill}</span>}
-            <p className="helper-result-text">{item.text}</p>
-            {item.evidence.map((quote) => (
-              <blockquote key={quote} className="helper-result-quote">
-                <span className="sr-only">From your CV: </span>“{quote}”
-              </blockquote>
-            ))}
-          </li>
-        ))}
-      </ol>
+      {info.items === null ? (
+        <InterviewQuestions questions={run.output.questions} />
+      ) : (
+        <ol className="helper-result-items">
+          {info.items(run.output).map((item, index) => (
+            <li key={index} className="helper-result-item">
+              {item.skill && <span className="helper-result-skill">For: {item.skill}</span>}
+              <p className="helper-result-text">{item.text}</p>
+              {item.evidence.map((quote) => (
+                <blockquote key={quote} className="helper-result-quote">
+                  <span className="sr-only">From your CV: </span>“{quote}”
+                </blockquote>
+              ))}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <p className="helper-result-meta">{meta.join(' · ')}</p>
     </article>
