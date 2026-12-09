@@ -16,9 +16,9 @@ const ACTIONS = [
     icon: 'chat',
   },
   {
-    to: '/agents',
-    label: 'Create Agent',
-    description: 'Deploy a new autonomous agent',
+    to: '/pipeline',
+    label: 'Use an AI helper',
+    description: 'CV bullets, a cover letter or interview prep',
     icon: 'bot',
   },
   {

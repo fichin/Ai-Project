@@ -7,8 +7,8 @@ function FinalCTA() {
     <section className="home-section final-cta">
       <div className="final-cta-glow" aria-hidden="true" />
       <Reveal as="div" className="final-cta-inner">
-        <h2>Everything your AI workflow needs.</h2>
-        <p>Build projects, orchestrate intelligent workflows and work with AI from one connected workspace.</p>
+        <h2>Everything your job hunt needs.</h2>
+        <p>Track applications, check your fit for each job and prepare with AI helpers that only use your real CV.</p>
         <div className="final-cta-actions">
           <Button to="/dashboard" variant="primary">
             Explore the Workspace

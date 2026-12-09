@@ -16,3 +16,11 @@ export function startHelperRunRequest(applicationId, helper, documentId) {
     body: JSON.stringify({ helper, documentId }),
   })
 }
+
+export const RECENT_HELPER_RUNS_QUERY_KEY = ['helper-runs']
+
+// The AI helpers page: { runs, usedToday, dailyCap }, runs newest first across
+// all the user's applications.
+export function fetchRecentHelperRuns(options) {
+  return apiRequest('/api/helper-runs', options)
+}

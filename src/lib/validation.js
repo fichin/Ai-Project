@@ -1,5 +1,5 @@
 // Tiny, pure field-validator functions shared by every form in the app
-// (Project/Agent forms, Register, ForgotPassword, ResetPassword, Settings'
+// (the Project form, Register, ForgotPassword, ResetPassword, Settings'
 // profile form) — each previously re-implemented the same
 // `value.trim().length === 0` / `value.length < n` / `a !== b` checks
 // inline. What fields exist, which validators apply to them, in what

@@ -5,9 +5,9 @@ import { workspaceFeatures } from './homeData'
 import './WorkspaceSection.css'
 
 const FEATURE_ICON_NAMES = {
-  assistant: 'chat',
-  projects: 'folder',
-  agents: 'bot',
+  applications: 'pipeline',
+  fit: 'spark',
+  helpers: 'bot',
   command: 'command',
 }
 
@@ -17,7 +17,7 @@ function WorkspaceSection() {
   return (
     <section className="home-section home-section-alt workspace-section">
       <Reveal>
-        <SectionHead eyebrow="06 — COMPLETE WORKSPACE" heading="One connected system for AI-powered work." />
+        <SectionHead eyebrow="06 — COMPLETE WORKSPACE" heading="One connected system for your job hunt." />
       </Reveal>
 
       <Reveal as="div" className="workspace-features">

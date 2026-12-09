@@ -10,7 +10,8 @@ const NAV_ITEMS = [
   { to: '/pipeline', label: 'Applications', icon: 'pipeline' },
   { to: '/cv', label: 'My CV', icon: 'document' },
   { to: '/assistant', label: 'AI Assistant', icon: 'chat' },
-  { to: '/agents', label: 'Agents', icon: 'bot' },
+  // Was "Agents"; the URL stays /agents so saved start pages keep working.
+  { to: '/agents', label: 'AI helpers', icon: 'bot' },
   { to: '/projects', label: 'Projects', icon: 'folder' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ]

@@ -15,7 +15,6 @@ function toRecentProjectDto(row) {
     description: row.description ?? '',
     status: row.status,
     lastUpdated: formatRelativeTime(row.updated_at),
-    agentCount: row.agent_count ?? 0,
   }
 }
 
@@ -23,6 +22,7 @@ const ACTIVITY_LABELS = {
   project_created: 'Project created',
   project_updated: 'Project updated',
   project_deleted: 'Project deleted',
+  // Agents were retired (PR 13b); their old events can still be in the feed.
   agent_created: 'Agent created',
   agent_updated: 'Agent updated',
   agent_deleted: 'Agent deleted',

@@ -2,6 +2,8 @@ export const ACTIVITY_TYPES = {
   PROJECT_CREATED: 'project_created',
   PROJECT_UPDATED: 'project_updated',
   PROJECT_DELETED: 'project_deleted',
+  // Agents were retired (PR 13b): nothing logs these now, but older events
+  // are still described when the feed shows them.
   AGENT_CREATED: 'agent_created',
   AGENT_UPDATED: 'agent_updated',
   AGENT_DELETED: 'agent_deleted',

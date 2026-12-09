@@ -8,7 +8,7 @@ import './Navbar.css'
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/assistant', label: 'AI Assistant' },
-  { to: '/agents', label: 'Agents' },
+  { to: '/agents', label: 'AI helpers' },
   { to: '/projects', label: 'Projects' },
 ]
 

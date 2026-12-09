@@ -2,18 +2,11 @@ import { getPostgresPool } from './postgresClient.js'
 
 export const ALLOWED_STATUSES = ['active', 'planning', 'completed', 'archived']
 
-// COUNT(...) is a bigint in Postgres, which `pg` returns as a string by
-// default (to avoid precision loss beyond Number.MAX_SAFE_INTEGER) — cast
-// to ::int here so agent_count comes back as a real number, matching what
-// SQLite always returned.
 export async function listProjectsByUser(userId) {
   const { rows } = await getPostgresPool().query(
-    `SELECT p.*, COUNT(a.id)::int AS agent_count
-     FROM projects p
-     LEFT JOIN agents a ON a.project_id = p.id
-     WHERE p.user_id = $1
-     GROUP BY p.id
-     ORDER BY p.updated_at DESC`,
+    `SELECT * FROM projects
+     WHERE user_id = $1
+     ORDER BY updated_at DESC`,
     [userId],
   )
   return rows
@@ -21,11 +14,7 @@ export async function listProjectsByUser(userId) {
 
 export async function getProjectByIdForUser(id, userId) {
   const { rows } = await getPostgresPool().query(
-    `SELECT p.*, COUNT(a.id)::int AS agent_count
-     FROM projects p
-     LEFT JOIN agents a ON a.project_id = p.id
-     WHERE p.id = $1 AND p.user_id = $2
-     GROUP BY p.id`,
+    'SELECT * FROM projects WHERE id = $1 AND user_id = $2',
     [id, userId],
   )
   return rows[0] ?? null

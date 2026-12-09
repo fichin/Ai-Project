@@ -142,7 +142,7 @@ describe('Pipeline', () => {
     renderPipeline()
 
     const card = (await screen.findByRole('heading', { name: 'Company 1' })).closest('article')
-    const link = within(card).getByRole('link', { name: /^Job ad and fit check for .* at Company 1$/ })
+    const link = within(card).getByRole('link', { name: /^Job ad and AI helpers for .* at Company 1$/ })
     expect(link).toHaveAttribute('href', '/pipeline/1')
   })
 

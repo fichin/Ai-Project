@@ -11,7 +11,7 @@ function Footer() {
         <nav className="footer-links">
           <Link to="/">Home</Link>
           <Link to="/assistant">AI Assistant</Link>
-          <Link to="/agents">Agents</Link>
+          <Link to="/agents">AI helpers</Link>
           <Link to="/projects">Projects</Link>
         </nav>
         <span className="footer-copy">&copy; {year} AI Project. All rights reserved.</span>

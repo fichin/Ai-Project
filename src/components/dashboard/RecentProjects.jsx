@@ -33,8 +33,7 @@ function RecentProjects({ projects, isLoading }) {
               <div className="recent-project-info">
                 <div className="recent-project-name">{project.name}</div>
                 <div className="recent-project-meta">
-                  {project.agentCount} {project.agentCount === 1 ? 'agent' : 'agents'} &middot; Updated{' '}
-                  {project.lastUpdated}
+                  Updated {project.lastUpdated}
                 </div>
               </div>
               <div className={`recent-project-status recent-project-status-${project.status}`}>

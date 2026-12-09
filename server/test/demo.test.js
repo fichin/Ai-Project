@@ -124,7 +124,6 @@ async function protectedPaths(visitor) {
     `/applications/${application.id}/analyses`,
     '/helper-runs',
     '/documents',
-    '/agents',
     '/conversations',
     '/dashboard/summary',
     '/activity',

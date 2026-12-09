@@ -4,7 +4,7 @@ import { isAbortError } from './apiClient'
 // A single app-wide QueryClient, provided once at the root (see App.jsx).
 //
 // No automatic retries is the deliberate default, not just TanStack's own:
-// every query in this app (Projects, Agents, Dashboard, Notifications,
+// every query in this app (Projects, Dashboard, Notifications,
 // Activity) pairs its data with a UI that already handles the failure case
 // itself — either an explicit "Retry"/"Try again" button, or (for Activity)
 // simply closing and reopening the panel. None of them want TanStack's

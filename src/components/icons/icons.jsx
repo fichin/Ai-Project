@@ -3,10 +3,9 @@
 // file was introduced in). Every path here is copied byte-for-byte from the
 // duplicated inline <svg> markup it replaces — no visuals changed.
 //
-// Icons that only ever appear once (e.g. ProjectDetails' back arrow,
-// AgentIcon's per-agent-type glyphs, ProjectCard's "agent count" people
-// icon) intentionally stay inline at their one call site rather than being
-// added here.
+// Icons that only ever appear once (e.g. ProjectDetails' back arrow)
+// intentionally stay inline at their one call site rather than being added
+// here.
 export const ICONS = {
   chat: <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H3l2.4-4.2A8.5 8.5 0 1 1 21 11.5Z" />,
   // Three columns of different heights: the pipeline board.

@@ -1,7 +1,7 @@
 import { getPostgresPool } from './postgresClient.js'
 
 // Called only after the primary write it describes has already succeeded —
-// see each call site in projects/agents routes. A failed operation must
+// see each call site in the projects routes. A failed operation must
 // never reach this function.
 export async function createNotification(userId, { type, entityType = null, entityId = null, entityName = null }) {
   await getPostgresPool().query(

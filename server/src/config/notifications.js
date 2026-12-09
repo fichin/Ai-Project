@@ -2,6 +2,8 @@ export const NOTIFICATION_TYPES = {
   PROJECT_CREATED: 'project_created',
   PROJECT_UPDATED: 'project_updated',
   PROJECT_DELETED: 'project_deleted',
+  // Agents were retired (PR 13b): nothing sends these now, but older
+  // notifications are still described when the list shows them.
   AGENT_CREATED: 'agent_created',
   AGENT_UPDATED: 'agent_updated',
   AGENT_DELETED: 'agent_deleted',

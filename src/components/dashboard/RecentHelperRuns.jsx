@@ -6,16 +6,18 @@ import './RecentHelperRuns.css'
 const STATUS_LABELS = { succeeded: 'Done', failed: "Didn't finish" }
 
 // The newest AI helper runs across all applications, each opening the
-// application where its draft is.
-function RecentHelperRuns({ runs, isLoading }) {
+// application where its draft is. On the dashboard and the AI helpers page.
+function RecentHelperRuns({ runs, isLoading, title = 'Recent AI helper runs', showAllLink = true }) {
   const headingId = useId()
   return (
     <section className="recent-runs" aria-labelledby={headingId}>
       <div className="recent-runs-header">
-        <h2 id={headingId}>Recent AI helper runs</h2>
-        <Link to="/agents" className="recent-runs-link">
-          All AI helpers
-        </Link>
+        <h2 id={headingId}>{title}</h2>
+        {showAllLink && (
+          <Link to="/agents" className="recent-runs-link">
+            All AI helpers
+          </Link>
+        )}
       </div>
 
       {isLoading ? (

@@ -7,9 +7,9 @@ import './CommandCenterShowcase.css'
 
 const NAV_ICON_NAMES = {
   dashboard: 'dashboard',
-  assistant: 'chat',
-  projects: 'folder',
-  agents: 'bot',
+  applications: 'pipeline',
+  cv: 'document',
+  helpers: 'bot',
 }
 
 // A static, non-interactive preview of the real Ctrl+K CommandPalette

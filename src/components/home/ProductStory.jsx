@@ -17,8 +17,8 @@ function ProductStory() {
       <Reveal>
         <SectionHead
           eyebrow="02 — WORKSPACE"
-          heading="From a single core, an entire workspace."
-          subcopy="Projects, agents and your AI assistant — connected in one system built for real work."
+          heading="Your whole job hunt on one dashboard."
+          subcopy="Applications, your CV, the AI helpers and the assistant, in one place."
         />
       </Reveal>
 

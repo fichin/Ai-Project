@@ -31,8 +31,8 @@ function AssistantShowcase() {
           <SectionHead
             align="left"
             eyebrow="03 — ASSISTANT"
-            heading="Turn ideas into intelligent workflows."
-            subcopy="Ask questions, generate plans and act on your projects without leaving your workspace. The assistant understands the context of everything you build."
+            heading="Think it through with the assistant."
+            subcopy="Ask questions, plan your week and break big tasks into small steps without leaving your workspace. It says so when it doesn't know."
           />
           <Link className="assistant-showcase-link" to="/assistant">
             Try the Assistant
@@ -55,7 +55,7 @@ function AssistantShowcase() {
           </div>
 
           <div className="assistant-showcase-input">
-            <span>Ask anything about your workspace...</span>
+            <span>Ask the assistant...</span>
             <span className="assistant-showcase-send" aria-hidden="true">
               <Icon name="arrow-right" size={15} style={{ transform: 'rotate(-90deg)' }} />
             </span>
