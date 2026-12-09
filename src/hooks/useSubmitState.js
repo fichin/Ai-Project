@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 // Wraps the "reset error, mark submitting, run the request, report or clear
 // the error, always stop submitting" lifecycle that every form in the app
-// (Project/Agent forms, Login, Register, ForgotPassword, ResetPassword)
+// (the Project form, Login, Register, ForgotPassword, ResetPassword)
 // hand-rolled identically around its own async submit call. Field-level
 // validation stays outside this hook (run it before calling `submit`) since
 // it's synchronous and entirely form-specific.

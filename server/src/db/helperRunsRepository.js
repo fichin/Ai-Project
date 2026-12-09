@@ -56,3 +56,20 @@ export async function countHelperRunsByUserSince(userId, since) {
   )
   return rows[0].n
 }
+
+// The AI helpers page and the dashboard: the user's newest runs across all
+// their applications, with the company and role they were for. No outputs:
+// the drafts are read on each application's page.
+export async function listRecentHelperRunsForUser(userId, { limit = 10 } = {}) {
+  const { rows } = await getPostgresPool().query(
+    `SELECT r.id, r.helper, r.status, r.created_at, r.application_id, p.company, p.title
+     FROM helper_runs r
+     JOIN applications a ON a.id = r.application_id AND a.user_id = r.user_id
+     JOIN job_postings p ON p.id = a.job_posting_id
+     WHERE r.user_id = $1
+     ORDER BY r.created_at DESC, r.id DESC
+     LIMIT $2`,
+    [userId, limit],
+  )
+  return rows
+}

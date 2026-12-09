@@ -26,7 +26,6 @@ function toProjectDto(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     lastUpdated: formatRelativeTime(row.updated_at),
-    agentCount: row.agent_count ?? 0,
   }
 }
 

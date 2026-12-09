@@ -1,7 +1,7 @@
 import Hero from '../components/home/Hero'
 import ProductStory from '../components/home/ProductStory'
 import AssistantShowcase from '../components/home/AssistantShowcase'
-import ProjectsAgentsShowcase from '../components/home/ProjectsAgentsShowcase'
+import AiHelpersShowcase from '../components/home/AiHelpersShowcase'
 import CommandCenterShowcase from '../components/home/CommandCenterShowcase'
 import WorkspaceSection from '../components/home/WorkspaceSection'
 import FinalCTA from '../components/home/FinalCTA'
@@ -14,7 +14,7 @@ function Home() {
       <Hero />
       <ProductStory />
       <AssistantShowcase />
-      <ProjectsAgentsShowcase />
+      <AiHelpersShowcase />
       <CommandCenterShowcase />
       <WorkspaceSection />
       <FinalCTA />

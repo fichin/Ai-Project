@@ -5,7 +5,7 @@ import StatCard from '../components/dashboard/StatCard'
 import ActivityChart from '../components/dashboard/ActivityChart'
 import QuickActions from '../components/dashboard/QuickActions'
 import RecentProjects from '../components/dashboard/RecentProjects'
-import AgentActivity from '../components/dashboard/AgentActivity'
+import RecentHelperRuns from '../components/dashboard/RecentHelperRuns'
 import ActivityFeed from '../components/dashboard/ActivityFeed'
 import Button from '../components/Button'
 import './Dashboard.css'
@@ -82,9 +82,11 @@ function Dashboard() {
               />
               <StatCard
                 icon="bot"
-                label="Agents"
-                value={data?.stats.agents.total}
-                secondary={`${data?.stats.agents.active ?? 0} currently active`}
+                label="AI helper runs"
+                // ?. on helperRuns: during a deploy this page can briefly
+                // talk to the old API, which doesn't send it yet.
+                value={data?.stats.helperRuns?.total}
+                secondary={`${data?.stats.helperRuns?.usedToday ?? 0} of ${data?.stats.helperRuns?.dailyCap ?? 0} used today`}
                 isLoading={isShowingLoadingState}
               />
               <StatCard
@@ -104,7 +106,7 @@ function Dashboard() {
                 <RecentProjects projects={data?.recentProjects} isLoading={isShowingLoadingState} />
               </div>
               <div className="dashboard-column-side">
-                <AgentActivity agents={data?.agentActivity} isLoading={isShowingLoadingState} />
+                <RecentHelperRuns runs={data?.recentHelperRuns} isLoading={isShowingLoadingState} />
                 <ActivityFeed items={data?.recentActivity} isLoading={isShowingLoadingState} />
               </div>
             </div>

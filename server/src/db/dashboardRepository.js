@@ -53,18 +53,14 @@ export async function getStatsForUser(userId) {
   )
 
   const {
-    rows: [agentRow],
-  } = await pool.query(
-    `SELECT COUNT(*)::int AS total, SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END)::int AS active
-     FROM agents WHERE user_id = $1`,
-    [userId],
-  )
+    rows: [helperRunRow],
+  } = await pool.query('SELECT COUNT(*)::int AS total FROM helper_runs WHERE user_id = $1', [userId])
 
   return {
     conversations: normalizeTrend(conversationRow),
     messages: normalizeTrend(messageRow),
     projects: { total: projectRow.total ?? 0, active: projectRow.active ?? 0 },
-    agents: { total: agentRow.total ?? 0, active: agentRow.active ?? 0 },
+    helperRuns: { total: helperRunRow.total ?? 0 },
   }
 }
 
@@ -94,25 +90,6 @@ export async function getUsageSeries(userId, days = 14) {
     series.push({ date: key, count: byDay.get(key) ?? 0 })
   }
   return series
-}
-
-export async function getAgentActivity(userId, limit = 6) {
-  // p.name must be in GROUP BY: Postgres only lets you skip columns of the
-  // grouped table itself, not of a joined one. An agent has one project, so
-  // the result doesn't change.
-  const { rows } = await getPostgresPool().query(
-    `SELECT a.id, a.name, a.status, a.updated_at, a.project_id, p.name AS project_name,
-            COUNT(DISTINCT c.id)::int AS conversation_count
-     FROM agents a
-     LEFT JOIN projects p ON p.id = a.project_id
-     LEFT JOIN conversations c ON c.agent_id = a.id
-     WHERE a.user_id = $1
-     GROUP BY a.id, p.name
-     ORDER BY a.updated_at DESC
-     LIMIT $2`,
-    [userId, limit],
-  )
-  return rows
 }
 
 // A merged activity feed: real logged events (activity_events — the only

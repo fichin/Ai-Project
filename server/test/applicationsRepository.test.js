@@ -117,6 +117,26 @@ test('update: a status change is written to the history, in order', async () => 
   )
 })
 
+// now() is when the transaction started, not when the row was written. Two
+// status changes at once: the one that waited for the row lock can carry the
+// earlier time. The history must follow the order the rows were written
+// (the id), or it reads saved -> (applied -> interviewing) -> (saved -> applied).
+test('get: the history is in the order it was written, even when a later event has an earlier time', async () => {
+  const { id } = await createApplication(ada, { posting: posting() })
+  const created = (await getApplicationByIdForUser(id, ada)).events[0].created_at
+  const earlier = new Date(created.getTime() - 60_000)
+  const insert = (from, to, at) =>
+    database.pool.query(
+      'INSERT INTO application_events (application_id, from_status, to_status, created_at) VALUES ($1, $2, $3, $4)',
+      [id, from, to, at],
+    )
+  await insert('saved', 'applied', created)
+  await insert('applied', 'interviewing', earlier)
+
+  const chain = (await getApplicationByIdForUser(id, ada)).events.map((e) => [e.from_status, e.to_status])
+  assert.deepEqual(chain, [[null, 'saved'], ['saved', 'applied'], ['applied', 'interviewing']])
+})
+
 test('update: saving the same status again, or only notes, adds no event', async () => {
   const { id } = await createApplication(ada, { posting: posting() })
   await updateApplication(id, ada, { status: 'saved' })

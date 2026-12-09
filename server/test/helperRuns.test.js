@@ -72,11 +72,11 @@ test('the list is newest first, and a changed CV marks a run out of date', async
   assert.ok(after.body.every((r) => r.isOutdated))
 })
 
-test('an unknown helper, or one not built yet, is a 400', async () => {
+test('an unknown helper is a 400', async () => {
   const applicationId = await applicationFor(ada)
   const documentId = await cvFor(ada)
   // null, not undefined: undefined would pick run()'s default, 'cv_tailor'.
-  for (const helper of ['job_scout', 'interview_coach', null]) {
+  for (const helper of ['job_scout', 'salary_coach', null]) {
     const res = await run(ada, applicationId, documentId, helper)
     assert.equal(res.status, 400, `helper ${helper}`)
     assert.match(res.body.error, /Choose a helper/)
@@ -120,6 +120,36 @@ test("the daily helper cap is a 429 that says how many, and it doesn't touch the
   assert.equal(refused.body.error, "You've used your 3 AI helper runs for today. Try again tomorrow.")
   const fit = await ada.request('POST', `/applications/${applicationId}/analyses`, { documentId })
   assert.equal(fit.status, 201, 'the fit check has its own cap')
+})
+
+test('the interview coach returns questions quoting the job ad, with points quoting the CV', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+
+  const res = await run(ada, applicationId, documentId, 'interview_coach')
+
+  assert.equal(res.status, 201)
+  assert.equal(res.body.helper, 'interview_coach')
+  assert.equal(res.body.status, 'succeeded')
+  assert.equal(res.body.promptVersion, 'interview-coach.v1')
+  assert.ok(res.body.output.questions.length >= 3)
+  for (const question of res.body.output.questions) {
+    for (const quote of question.jobAdQuotes) assert.ok(JOB_AD.includes(quote), quote)
+    for (const point of question.answerPoints) {
+      for (const quote of point.evidence) assert.ok(CV_TEXT.includes(quote), quote)
+    }
+  }
+})
+
+// One cap for all three helpers: two CV tailor runs and a cover letter use
+// up the 3 a day, so the interview coach is refused too.
+test('the interview coach shares the daily helper cap', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  for (const helper of ['cv_tailor', 'cv_tailor', 'cover_letter']) {
+    assert.equal((await run(ada, applicationId, documentId, helper)).status, 201)
+  }
+  assert.equal((await run(ada, applicationId, documentId, 'interview_coach')).status, 429)
 })
 
 test('the cover letter writer returns paragraphs, each quoting the CV', async () => {
@@ -168,13 +198,13 @@ test('runs of other helpers use up the same daily cap', async () => {
 })
 
 // The seeded drafts must not look stale the moment the demo starts.
-test('a demo visitor sees the two sample drafts, neither out of date', async () => {
+test('a demo visitor sees the three samples, none out of date', async () => {
   const visitor = app.client()
   assert.equal((await visitor.request('POST', '/demo')).status, 201)
   const application = (await visitor.request('GET', '/applications')).body.find((a) => a.jobPosting.company === 'Northwind Labs')
 
   const runs = (await visitor.request('GET', `/applications/${application.id}/helper-runs`)).body
-  assert.deepEqual(runs.map((r) => r.helper).sort(), ['cover_letter', 'cv_tailor'])
+  assert.deepEqual(runs.map((r) => r.helper).sort(), ['cover_letter', 'cv_tailor', 'interview_coach'])
   for (const draft of runs) {
     assert.equal(draft.model, 'sample')
     assert.equal(draft.isOutdated, false, draft.helper)
@@ -193,4 +223,54 @@ test('a demo visitor gets 2 live helper runs a day', async () => {
   const third = await run(visitor, application.id, cv.id)
   assert.equal(third.status, 429)
   assert.match(third.body.error, /your 2 AI helper runs/)
+})
+
+// The AI helpers page and the dashboard: every application's runs together.
+test("GET /helper-runs lists the user's recent runs across applications, with today's usage", async () => {
+  const documentId = await cvFor(ada)
+  const acme = await applicationFor(ada)
+  const { body: globex } = await ada.request('POST', '/applications', { company: 'Globex', title: 'React Developer', rawText: JOB_AD })
+  await run(ada, acme, documentId, 'cv_tailor')
+  await run(ada, globex.id, documentId, 'interview_coach')
+
+  const res = await ada.request('GET', '/helper-runs')
+  assert.equal(res.status, 200)
+  assert.equal(res.body.usedToday, 2)
+  assert.equal(res.body.dailyCap, 3)
+  assert.deepEqual(
+    res.body.runs.map((r) => [r.helper, r.status, r.applicationId, r.company, r.title]),
+    [
+      ['interview_coach', 'succeeded', globex.id, 'Globex', 'React Developer'],
+      ['cv_tailor', 'succeeded', acme, 'Acme', 'Frontend Developer'],
+    ],
+  )
+  assert.equal(typeof res.body.runs[0].relativeTime, 'string')
+  assert.equal('output' in res.body.runs[0], false, 'the list is a summary: drafts stay on the application page')
+})
+
+test("GET /helper-runs never shows another user's runs, and a demo has its own cap", async () => {
+  await run(ada, await applicationFor(ada), await cvFor(ada))
+  const bob = await app.signedInUser()
+  assert.deepEqual((await bob.request('GET', '/helper-runs')).body, { runs: [], usedToday: 0, dailyCap: 3 })
+
+  const visitor = app.client()
+  assert.equal((await visitor.request('POST', '/demo')).status, 201)
+  const demo = (await visitor.request('GET', '/helper-runs')).body
+  assert.equal(demo.dailyCap, 2)
+  assert.equal(demo.usedToday, 0, 'the seeded sample drafts never reached the model')
+})
+
+test('the dashboard counts AI helper runs and shows the recent ones', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  await run(ada, applicationId, documentId, 'cover_letter')
+
+  const { body } = await ada.request('GET', '/dashboard/summary')
+  assert.deepEqual(body.stats.helperRuns, { total: 1, usedToday: 1, dailyCap: 3 })
+  assert.equal('agents' in body.stats, false)
+  assert.equal('agentActivity' in body, false)
+  assert.deepEqual(
+    body.recentHelperRuns.map((r) => [r.helper, r.company]),
+    [['cover_letter', 'Acme']],
+  )
 })

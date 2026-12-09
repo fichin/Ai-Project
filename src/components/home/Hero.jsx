@@ -8,7 +8,7 @@ function Hero() {
       <div className="home-hero-copy">
         <div className="home-hero-eyebrow">
           <span className="home-hero-eyebrow-dot" />
-          AI WORKSPACE
+          AI JOB-HUNT WORKSPACE
         </div>
 
         <h1 className="home-hero-headline">
@@ -20,7 +20,8 @@ function Hero() {
         </h1>
 
         <p className="home-hero-subcopy">
-          One intelligent workspace for your AI-powered projects, assistants and workflows.
+          Track every application, see how your CV fits each job ad, and get CV bullets, cover letters and interview prep
+          that only use what your CV really says.
         </p>
 
         <div className="home-hero-actions">

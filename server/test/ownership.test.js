@@ -35,22 +35,6 @@ test("projects: Bob gets 404 for Ada's project and it stays untouched", async ()
   assert.equal((await ada.request('GET', `/projects/${project.id}`)).body.name, 'Ada secret')
 })
 
-test("agents: Bob gets 404 for Ada's agent and it stays untouched", async () => {
-  const { body: agent } = await ada.request('POST', '/agents', { name: 'Ada agent' })
-
-  assert.equal((await bob.request('GET', `/agents/${agent.id}`)).status, 404)
-  assert.equal((await bob.request('PATCH', `/agents/${agent.id}`, { name: 'pwned' })).status, 404)
-  assert.equal((await bob.request('DELETE', `/agents/${agent.id}`)).status, 404)
-  assert.equal((await ada.request('GET', `/agents/${agent.id}`)).body.name, 'Ada agent')
-})
-
-test("agents: Bob cannot attach his agent to Ada's project", async () => {
-  const { body: project } = await ada.request('POST', '/projects', { name: 'Ada project' })
-  const res = await bob.request('POST', '/agents', { name: 'Sneaky', project_id: project.id })
-  assert.equal(res.status, 400)
-  assert.equal(await count('agents'), 0)
-})
-
 test("conversations: Bob cannot read, continue or delete Ada's chat", async () => {
   const { body: chat } = await ada.request('POST', '/chat', { message: 'my private plan' })
 
@@ -113,7 +97,7 @@ test("documents: Bob gets 404 for Ada's CV, its text and its file, and nothing c
 
 test('every protected route refuses a request without a session', async () => {
   const anonymous = app.client()
-  for (const path of ['/applications', '/documents', '/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity']) {
+  for (const path of ['/applications', '/documents', '/projects', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity', '/helper-runs']) {
     assert.equal((await anonymous.request('GET', path)).status, 401, path)
   }
   assert.equal((await anonymous.request('POST', '/chat', { message: 'hi' })).status, 401)

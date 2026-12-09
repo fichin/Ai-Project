@@ -90,3 +90,26 @@
   color: var(--text-secondary);
   font-size: 13px;
 }
+
+.helper-result-question {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.helper-result-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.helper-result-gap {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font-size: 14px;
+  line-height: 1.5;
+}

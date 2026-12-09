@@ -2,6 +2,7 @@ import { PROMPT_VERSION } from '../services/analysis/prompt.js'
 import { inputsHash } from '../services/analysis/pricing.js'
 import { CV_TAILOR } from '../services/helpers/cvTailor.js'
 import { COVER_LETTER } from '../services/helpers/coverLetter.js'
+import { INTERVIEW_COACH } from '../services/helpers/interviewCoach.js'
 
 // Sample data for a new demo visitor: what a few weeks of real use looks like.
 // Later PRs add their own data here (PR 12 added a finished fit report).
@@ -35,46 +36,6 @@ const PROJECTS = [
     description: 'An old practice project, kept for reference.',
     status: 'archived',
     at: [13, 8],
-  },
-]
-
-// project: the name of one of the projects above, or null.
-const AGENTS = [
-  {
-    name: 'Copy editor',
-    description: 'Tightens the text on portfolio pages and keeps the tone consistent.',
-    status: 'active',
-    project: 'Portfolio site redesign',
-    at: [12, 1],
-  },
-  {
-    name: 'CV reviewer',
-    description: 'Compares my CV with a job ad and lists the skills it is missing.',
-    status: 'active',
-    project: 'Frontend job search: spring 2027',
-    at: [10, 4],
-  },
-  {
-    name: 'Cover letter drafter',
-    description: 'Writes a first draft from the job ad and my CV, for me to rewrite.',
-    status: 'draft',
-    project: 'Frontend job search: spring 2027',
-    at: [9, 2],
-  },
-  {
-    name: 'Interview coach',
-    description: 'Asks practice questions for frontend interviews and reviews my answers.',
-    status: 'paused',
-    project: 'Frontend job search: spring 2027',
-    at: [8, 5],
-    pausedAt: [3, 2],
-  },
-  {
-    name: 'Release notes writer',
-    description: 'Turns a list of merged pull requests into short release notes.',
-    status: 'draft',
-    project: null,
-    at: [6, 3],
   },
 ]
 
@@ -316,10 +277,11 @@ export const SAMPLE_REPORT = {
   ],
 }
 
-// Finished drafts from the two AI helpers (PR 13a), for the same job and CV,
-// so a demo visitor sees them without spending a live run. Same rules as the
-// sample report: every quote is copied from SAMPLE_CV, every number is in its
-// own quotes (a test runs the real checks), and tokens are left unknown.
+// Finished results from the three AI helpers (PR 13a, 13b), for the same job
+// and CV, so a demo visitor sees them without spending a live run. Same rules
+// as the sample report: every quote is copied from SAMPLE_CV (or, for the
+// interview questions, from the Northwind job ad), every number is in its own
+// quotes (a test runs the real checks), and tokens are left unknown.
 const RECIPE_FINDER = 'Accessible recipe finder (React, TypeScript)'
 const RECIPE_SEARCH = 'Searchable list with debounced input; passes axe checks in light and dark mode.'
 const KANBAN = 'Kanban board with keyboard and screen-reader support, optimistic updates and rollback.'
@@ -375,6 +337,66 @@ export const SAMPLE_HELPER_OUTPUTS = {
       },
     ],
   },
+  // A full answer, a partial one (points and a gap) and one the CV can't
+  // answer (only a gap), so the demo shows all three.
+  interview_coach: {
+    questions: [
+      {
+        question: 'Tell us about a feature you built with React and TypeScript.',
+        jobAdQuotes: ['build features in React and TypeScript'],
+        answerPoints: [
+          {
+            text: 'I built an accessible recipe finder in React and TypeScript, with a debounced search that passes axe checks in light and dark mode.',
+            evidence: [RECIPE_FINDER, RECIPE_SEARCH],
+          },
+        ],
+        gap: '',
+      },
+      {
+        question: 'How do you test your components?',
+        jobAdQuotes: ['write tests with Vitest and Testing Library'],
+        answerPoints: [
+          {
+            text: 'I write tests with Vitest and React Testing Library. My job-hunt tracker has 300+ automated tests that run in CI on every pull request.',
+            evidence: [TESTING, TESTS_IN_CI],
+          },
+        ],
+        gap: '',
+      },
+      {
+        question: 'How would you work with designers on an accessible component library?',
+        jobAdQuotes: ['work with designers on an accessible component library'],
+        answerPoints: [
+          {
+            text: 'My kanban board works fully with the keyboard and screen readers.',
+            evidence: [KANBAN],
+          },
+        ],
+        gap: 'Your CV shows accessible apps you built on your own, not work with designers. Be ready to say how you would ask for their feedback and use it.',
+      },
+      {
+        question: 'Have you used TanStack Query or GitHub Actions?',
+        jobAdQuotes: ['Nice to have: experience with TanStack Query and GitHub Actions.'],
+        answerPoints: [
+          {
+            text: 'I used TanStack Query for optimistic updates with rollback on my kanban board.',
+            evidence: ['Frameworks: React, React Router, TanStack Query, Express', KANBAN],
+          },
+          {
+            text: 'I run my test suite with GitHub Actions on every pull request.',
+            evidence: ['Tools: Git, GitHub Actions, Vite, PostgreSQL', TESTS_IN_CI],
+          },
+        ],
+        gap: '',
+      },
+      {
+        question: 'What do you expect from working in a product team?',
+        jobAdQuotes: ['We are looking for a junior frontend developer to join our product team.'],
+        answerPoints: [],
+        gap: 'Your CV has no product team job yet. Say so plainly, and say what you want to learn there, for example code review and planning work with others.',
+      },
+    ],
+  },
 }
 
 const HOUR = 60 * 60 * 1000
@@ -413,28 +435,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
   // RETURNING order isn't guaranteed for a multi-row insert, so match by name.
   const projectId = new Map(projects.map((p) => [p.name, p.id]))
 
-  const agents = await insertMany(
-    client,
-    'agents',
-    {
-      user_id: 'int',
-      project_id: 'int',
-      name: 'text',
-      description: 'text',
-      status: 'text',
-      created_at: 'timestamptz',
-      updated_at: 'timestamptz',
-    },
-    AGENTS.map((a) => ({
-      ...a,
-      user_id: userId,
-      project_id: a.project ? projectId.get(a.project) : null,
-      created_at: ago(now, a.at),
-      updated_at: ago(now, a.pausedAt ?? a.at),
-    })),
-    'id, name',
-  )
-  const agentId = new Map(agents.map((a) => [a.name, a.id]))
 
   const conversations = await insertMany(
     client,
@@ -587,6 +587,7 @@ export async function seedDemoUser(client, userId, now = new Date()) {
   const sampleDrafts = [
     [CV_TAILOR, [0, 20]],
     [COVER_LETTER, [0, 19]],
+    [INTERVIEW_COACH, [0, 18]],
   ].map(([helper, at]) => ({
     user_id: userId,
     application_id: applicationId.get(postingId.get(SAMPLE_ANALYSIS_COMPANY)),
@@ -617,8 +618,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
   // The same events the routes log when a user creates or changes things.
   const events = [
     ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
-    ...AGENTS.map((a) => ({ type: 'agent_created', entity_type: 'agent', entity_id: agentId.get(a.name), entity_name: a.name, created_at: ago(now, a.at) })),
-    ...AGENTS.filter((a) => a.pausedAt).map((a) => ({ type: 'agent_updated', entity_type: 'agent', entity_id: agentId.get(a.name), entity_name: a.name, created_at: ago(now, a.pausedAt) })),
   ].map((e) => ({ ...e, user_id: userId }))
   const eventColumns = { user_id: 'int', type: 'text', entity_type: 'text', entity_id: 'int', entity_name: 'text', created_at: 'timestamptz' }
   await insertMany(client, 'activity_events', eventColumns, events)
@@ -633,7 +632,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
 
   return {
     projects: projects.length,
-    agents: agents.length,
     conversations: conversations.length,
     messages: messages.length,
     activityEvents: events.length,

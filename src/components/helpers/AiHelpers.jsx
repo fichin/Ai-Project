@@ -9,8 +9,9 @@ import { DOCUMENTS_QUERY_KEY, fetchDocuments } from '../cv/cvApi'
 import { cvName } from '../cv/cvName'
 import './AiHelpers.css'
 
-// The CV tailor and the cover letter writer for this application: choose a
-// CV, run a helper, read each draft next to the CV lines it is based on.
+// The CV tailor, the cover letter writer and the interview coach for this
+// application: choose a CV, run a helper, read each result next to the lines
+// it is based on.
 function AiHelpers({ application }) {
   const id = useId()
   const queryClient = useQueryClient()
@@ -43,7 +44,7 @@ function AiHelpers({ application }) {
         AI helpers
       </h2>
       <p className="details-muted">
-        Drafts based only on your CV: every line shows the CV text it comes from. Read and edit them before you use them.
+        Drafts based only on your CV and this job ad: every line shows the text it comes from. Read and edit them before you use them.
       </p>
 
       {isLoading ? (

@@ -82,7 +82,7 @@ function ApplicationCard({ application, onMove, onDelete }) {
         </a>
       )}
       <Link className="application-card-link" to={`/pipeline/${application.id}`}>
-        Job ad and fit check{' '}
+        Job ad and AI helpers{' '}
         <span className="sr-only">
           for {jobPosting.title} at {jobPosting.company}
         </span>

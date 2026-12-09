@@ -12,7 +12,8 @@ export function getStaticCommandGroups({ navigate, onToggleSidebar, onOpenActivi
         { id: 'nav-applications', label: 'Applications', onSelect: () => navigate('/pipeline') },
         { id: 'nav-cv', label: 'My CV', onSelect: () => navigate('/cv') },
         { id: 'nav-assistant', label: 'AI Assistant', onSelect: () => navigate('/assistant') },
-        { id: 'nav-agents', label: 'Agents', onSelect: () => navigate('/agents') },
+        // Was "Agents"; the URL stays /agents so saved start pages keep working.
+        { id: 'nav-helpers', label: 'AI helpers', onSelect: () => navigate('/agents') },
         { id: 'nav-projects', label: 'Projects', onSelect: () => navigate('/projects') },
         { id: 'nav-settings', label: 'Settings', onSelect: () => navigate('/settings') },
       ],
@@ -22,7 +23,6 @@ export function getStaticCommandGroups({ navigate, onToggleSidebar, onOpenActivi
       label: 'Create',
       items: [
         { id: 'create-project', label: 'New Project', description: 'Go to Projects to create one', onSelect: () => navigate('/projects') },
-        { id: 'create-agent', label: 'New Agent', description: 'Go to Agents to create one', onSelect: () => navigate('/agents') },
       ],
     },
     {

@@ -41,7 +41,7 @@ test('the visitor lands in a workspace that already has data', async () => {
   const visitor = await demoVisitor()
 
   assert.equal((await visitor.request('GET', '/projects')).body.length, 4)
-  assert.equal((await visitor.request('GET', '/agents')).body.length, 5)
+  assert.equal((await visitor.request('GET', '/helper-runs')).body.runs.length, 3, 'the sample drafts and interview prep')
   const applications = (await visitor.request('GET', '/applications')).body
   assert.equal(applications.length, 8)
   const detail = (await visitor.request('GET', `/applications/${applications[0].id}`)).body
@@ -122,8 +122,8 @@ async function protectedPaths(visitor) {
     '/projects',
     '/applications',
     `/applications/${application.id}/analyses`,
+    '/helper-runs',
     '/documents',
-    '/agents',
     '/conversations',
     '/dashboard/summary',
     '/activity',

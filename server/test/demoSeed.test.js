@@ -20,7 +20,6 @@ import { findFabricatedEvidence } from '../src/services/analysis/evidence.js'
 // Every table the seed writes to, each reachable from the user.
 const PER_USER = {
   projects: 'SELECT count(*)::int AS n FROM projects WHERE user_id = $1',
-  agents: 'SELECT count(*)::int AS n FROM agents WHERE user_id = $1',
   conversations: 'SELECT count(*)::int AS n FROM conversations WHERE user_id = $1',
   messages: 'SELECT count(*)::int AS n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.user_id = $1',
   activityEvents: 'SELECT count(*)::int AS n FROM activity_events WHERE user_id = $1',
@@ -78,19 +77,27 @@ test('seeds every table for that user, and reports what it seeded', async () => 
 
   assert.deepEqual(summary, {
     projects: 4,
-    agents: 5,
     conversations: 2,
     messages: 12,
-    activityEvents: 10,
+    activityEvents: 4,
     notifications: 3,
     jobPostings: 8,
     applications: 8,
     applicationEvents: 19,
     documents: 1,
     analyses: 1,
-    helperRuns: 2,
+    helperRuns: 3,
   })
   assert.deepEqual(await countsFor(userId), summary)
+})
+
+// Agents are retired (PR 13b): the table stays until a later migration drops
+// it, but a new demo has none. The AI helpers took their place.
+test('the demo seeds no agents', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+  const { rows } = await database.pool.query('SELECT count(*)::int AS n FROM agents WHERE user_id = $1', [userId])
+  assert.equal(rows[0].n, 0)
 })
 
 test('every status has an example, and two notifications are unread', async () => {
@@ -100,25 +107,19 @@ test('every status has an example, and two notifications are unread', async () =
 
   const projects = await pool.query('SELECT status FROM projects WHERE user_id = $1 ORDER BY status', [userId])
   assert.deepEqual(projects.rows.map((r) => r.status), ['active', 'archived', 'completed', 'planning'])
-  const agents = await pool.query('SELECT DISTINCT status FROM agents WHERE user_id = $1 ORDER BY status', [userId])
-  assert.deepEqual(agents.rows.map((r) => r.status), ['active', 'draft', 'paused'])
   const applications = await pool.query('SELECT DISTINCT status FROM applications WHERE user_id = $1 ORDER BY status', [userId])
   assert.deepEqual(applications.rows.map((r) => r.status), ['applied', 'interviewing', 'offer', 'rejected', 'saved', 'withdrawn'])
   const unread = await pool.query('SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [userId])
   assert.equal(unread.rows[0].n, 2)
 })
 
-test('two demo users get separate data, and agents only point at their own projects', async () => {
+test('two demo users get separate data, and events only point at their own projects', async () => {
   const ada = await demoUser()
   const bob = await demoUser()
   await seed(ada)
   await seed(bob)
 
   assert.deepEqual(await countsFor(ada), await countsFor(bob))
-  const crossed = await database.pool.query(
-    `SELECT count(*)::int AS n FROM agents a JOIN projects p ON p.id = a.project_id WHERE a.user_id <> p.user_id`,
-  )
-  assert.equal(crossed.rows[0].n, 0)
   const crossedEvents = await database.pool.query(
     `SELECT count(*)::int AS n FROM activity_events e JOIN projects p ON e.entity_type = 'project' AND p.id = e.entity_id
      WHERE e.user_id <> p.user_id`,
@@ -132,7 +133,7 @@ test('seeded names are unique, so ids can be matched back by name', async () => 
   const userId = await demoUser()
   await seed(userId)
 
-  for (const [table, column] of [['projects', 'name'], ['agents', 'name'], ['conversations', 'title'], ['job_postings', 'company']]) {
+  for (const [table, column] of [['projects', 'name'], ['conversations', 'title'], ['job_postings', 'company']]) {
     const { rows } = await database.pool.query(
       `SELECT count(*)::int AS total, count(DISTINCT ${column})::int AS distinct FROM ${table} WHERE user_id = $1`,
       [userId],
@@ -213,7 +214,7 @@ test('the sample fit report passes the real checks against the seeded CV and job
 
 // The sample drafts must pass the same checks as a real AI answer: a quote
 // that isn't in the sample CV would show the demo inventing experience.
-test('the sample CV bullets and cover letter pass the real checks against the seeded CV and job ad', async () => {
+test('the sample CV bullets, cover letter and interview prep pass the real checks against the seeded CV and job ad', async () => {
   const userId = await demoUser()
   await seed(userId)
   const { rows } = await database.pool.query(
@@ -226,7 +227,7 @@ test('the sample CV bullets and cover letter pass the real checks against the se
      ORDER BY r.helper`,
     [userId],
   )
-  assert.deepEqual(rows.map((r) => r.helper), ['cover_letter', 'cv_tailor'])
+  assert.deepEqual(rows.map((r) => r.helper), ['cover_letter', 'cv_tailor', 'interview_coach'])
   for (const row of rows) {
     const helper = HELPERS[row.helper]
     assert.equal(row.company, 'Northwind Labs')
@@ -235,6 +236,29 @@ test('the sample CV bullets and cover letter pass the real checks against the se
     assert.equal(row.prompt_version, helper.promptVersion)
     assert.deepEqual(row.output, SAMPLE_HELPER_OUTPUTS[row.helper])
     assert.deepEqual(helper.validate(row.output, { cvText: row.cv, jobAdText: row.ad }), [], row.helper)
+  }
+  // The prep shows every case: a full answer, a partial one (points and a
+  // gap), and a question the CV can't answer (only a gap).
+  const { questions } = SAMPLE_HELPER_OUTPUTS.interview_coach
+  assert.ok(questions.some((q) => q.answerPoints.length > 0 && q.gap === ''))
+  assert.ok(questions.some((q) => q.answerPoints.length > 0 && q.gap !== ''))
+  assert.ok(questions.some((q) => q.answerPoints.length === 0 && q.gap !== ''))
+})
+
+// The application page shows each history in id order: the seed must write
+// every step after the one before it.
+test('each seeded history, in id order, is one unbroken chain', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+  const { rows } = await database.pool.query(
+    `SELECT e.application_id, e.from_status, e.to_status
+     FROM application_events e JOIN applications a ON a.id = e.application_id
+     WHERE a.user_id = $1 ORDER BY e.application_id, e.id`,
+    [userId],
+  )
+  for (let i = 0; i < rows.length; i += 1) {
+    const before = rows[i - 1]?.application_id === rows[i].application_id ? rows[i - 1].to_status : null
+    assert.equal(rows[i].from_status, before, `application ${rows[i].application_id}, event ${i}`)
   }
 })
 
@@ -246,7 +270,6 @@ test('every seeded time is in the past, relative to when the seed ran', async ()
   const { rows } = await database.pool.query(
     `SELECT max(t) AS newest FROM (
        SELECT created_at AS t FROM projects WHERE user_id = $1
-       UNION ALL SELECT updated_at FROM agents WHERE user_id = $1
        UNION ALL SELECT updated_at FROM conversations WHERE user_id = $1
        UNION ALL SELECT read_at FROM notifications WHERE user_id = $1
        UNION ALL SELECT created_at FROM activity_events WHERE user_id = $1

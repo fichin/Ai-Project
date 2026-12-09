@@ -1,6 +1,8 @@
 import { Router } from 'express'
-import { getStatsForUser, getUsageSeries, getAgentActivity, getRecentActivity } from '../db/dashboardRepository.js'
+import { getStatsForUser, getUsageSeries, getRecentActivity } from '../db/dashboardRepository.js'
 import { listProjectsByUser } from '../db/projectsRepository.js'
+import { listRecentHelperRunsForUser } from '../db/helperRunsRepository.js'
+import { helperUsageFor, toHelperRunSummary } from '../services/helpers/helperService.js'
 import { formatRelativeTime } from '../utils/formatRelativeTime.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 
@@ -13,18 +15,6 @@ function toRecentProjectDto(row) {
     description: row.description ?? '',
     status: row.status,
     lastUpdated: formatRelativeTime(row.updated_at),
-    agentCount: row.agent_count ?? 0,
-  }
-}
-
-function toAgentActivityDto(row) {
-  return {
-    id: row.id,
-    name: row.name,
-    status: row.status,
-    projectName: row.project_name ?? null,
-    conversationCount: row.conversation_count ?? 0,
-    lastUpdated: formatRelativeTime(row.updated_at),
   }
 }
 
@@ -32,6 +22,7 @@ const ACTIVITY_LABELS = {
   project_created: 'Project created',
   project_updated: 'Project updated',
   project_deleted: 'Project deleted',
+  // Agents were retired (PR 13b); their old events can still be in the feed.
   agent_created: 'Agent created',
   agent_updated: 'Agent updated',
   agent_deleted: 'Agent deleted',
@@ -66,13 +57,14 @@ router.get(
   asyncHandler(async (req, res) => {
     const userId = req.user.id
 
-    const stats = await getStatsForUser(userId)
+    const { helperRuns, ...stats } = await getStatsForUser(userId)
+    const helperUsage = await helperUsageFor({ userId, isDemo: req.user.is_demo })
     const usage = await getUsageSeries(userId, 14)
     const recentProjects = (await listProjectsByUser(userId)).slice(0, 4).map(toRecentProjectDto)
-    const agentActivity = (await getAgentActivity(userId, 6)).map(toAgentActivityDto)
+    const recentHelperRuns = (await listRecentHelperRunsForUser(userId, { limit: 6 })).map(toHelperRunSummary)
     const recentActivity = (await getRecentActivity(userId, 8)).map(toActivityDto)
 
-    res.json({ stats, usage, recentProjects, agentActivity, recentActivity })
+    res.json({ stats: { ...stats, helperRuns: { ...helperRuns, ...helperUsage } }, usage, recentProjects, recentHelperRuns, recentActivity })
   }),
 )
 

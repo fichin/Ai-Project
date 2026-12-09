@@ -19,7 +19,6 @@ import {
 } from './notificationsRepository.js'
 import { updatePreferencesForUser } from './preferencesRepository.js'
 import { createProject, updateProject } from './projectsRepository.js'
-import { createAgent, updateAgent } from './agentsRepository.js'
 import { getStatsForUser, getUsageSeries, getRecentActivity } from './dashboardRepository.js'
 
 // Smoke tests: every query that PR 5 changed runs once against real Postgres
@@ -77,9 +76,6 @@ test('updates stamp updated_at with now()', async () => {
 
   const project = await createProject(userId, { name: 'P', description: null, status: 'active' })
   assert.ok((await updateProject(project.id, userId, { name: 'P2' })).updated_at instanceof Date)
-
-  const agent = await createAgent(userId, { name: 'G', description: null, status: 'draft', projectId: null })
-  assert.ok((await updateAgent(agent.id, userId, { name: 'G2' })).updated_at instanceof Date)
 
   const conversation = await createConversation(userId, 'Chat')
   await touchConversation(conversation.id)

@@ -69,6 +69,13 @@ describe('defaults', () => {
     expect(DEFAULT_PREFERENCES.defaultLandingPage).toBe('/dashboard')
   })
 
+  // Same rename for the agents page: still stored as '/agents', so a saved
+  // start page keeps working.
+  it('offers AI helpers as a landing page, still stored as /agents', () => {
+    expect(LANDING_PAGE_OPTIONS.find((o) => o.id === '/agents')?.label).toBe('AI helpers')
+    expect(LANDING_PAGE_OPTIONS.some((o) => o.label === 'Agents')).toBe(false)
+  })
+
   // Settings sends the chosen id straight to PATCH /api/preferences; an id
   // the server doesn't list is refused with a 400 and never saved.
   it('offers exactly the landing pages the server accepts', () => {

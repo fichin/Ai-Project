@@ -2,7 +2,7 @@ import { asData } from '../analysis/prompt.js'
 import { evidenceAppears } from '../analysis/evidence.js'
 
 // What every helper shares: the job ad and the CV go in as delimited data, and
-// every piece of text that comes back must quote the CV it is based on.
+// every piece of text that comes back must quote what it is based on.
 
 export function buildDataMessages(systemPrompt, { jobAdText, cvText }) {
   return [
@@ -36,24 +36,33 @@ const MAX_QUOTE = 300
 export const isShortText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max
 const numbersIn = (text) => text.match(/\d+(?:[.,]\d+)?/g) ?? []
 
-// The problems with one piece of text and its quotes, or []. Every quote must
-// be in the CV, and every number in the text must be in its own quotes: a real
-// quote with an invented "400 users" is still invented.
+// The problems with a list of quotes, or []: the right number of them, each
+// copied from the source it claims to come from ("the CV", "the job ad").
+export function quoteProblems(quotes, name, { sourceText, sourceName, min = MIN_QUOTES, max = MAX_QUOTES }) {
+  const list = Array.isArray(quotes) ? quotes : []
+  if (list.length < min || list.length > max) return [`${name} needs ${min} to ${max} quotes from ${sourceName}.`]
+  if (list.some((quote) => typeof quote !== 'string' || quote.length > MAX_QUOTE || !evidenceAppears(sourceText, quote))) {
+    return [`${name} quotes something that is not in ${sourceName}.`]
+  }
+  return []
+}
+
+// Every number in the text must be in its own quotes: a real quote with an
+// invented "400 users" is still invented. Whole numbers: 40 is not 400.
+export function numberProblems(text, quotes, name) {
+  if (typeof text !== 'string') return []
+  const quoted = numbersIn(quotes.join(' '))
+  const invented = numbersIn(text).filter((number) => !quoted.includes(number))
+  return invented.length > 0 ? [`${name} has a number its quotes don't contain: ${invented.join(', ')}.`] : []
+}
+
+// The problems with one piece of text and its CV quotes, or [].
 export function groundingProblems(item, name, { maxText, cvText }) {
   const problems = []
   if (!isShortText(item?.text, maxText)) problems.push(`${name} text is empty or too long.`)
-  const quotes = Array.isArray(item?.evidence) ? item.evidence : []
-  if (quotes.length < MIN_QUOTES || quotes.length > MAX_QUOTES) {
-    return [...problems, `${name} needs ${MIN_QUOTES} to ${MAX_QUOTES} quotes from the CV.`]
-  }
-  if (quotes.some((quote) => typeof quote !== 'string' || quote.length > MAX_QUOTE || !evidenceAppears(cvText, quote))) {
-    return [...problems, `${name} quotes something that is not in the CV.`]
-  }
-  if (typeof item.text !== 'string') return problems
-  const quoted = numbersIn(quotes.join(' '))
-  const invented = numbersIn(item.text).filter((number) => !quoted.includes(number))
-  if (invented.length > 0) problems.push(`${name} has a number its quotes don't contain: ${invented.join(', ')}.`)
-  return problems
+  const quoted = quoteProblems(item?.evidence, name, { sourceText: cvText, sourceName: 'the CV' })
+  if (quoted.length > 0) return [...problems, ...quoted]
+  return [...problems, ...numberProblems(item.text, item.evidence, name)]
 }
 
 export const QUOTES_SCHEMA = {

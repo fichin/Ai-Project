@@ -83,11 +83,26 @@ test('theme: a demo visitor starts dark', async () => {
 
 test('the dashboard counts what the user has', async () => {
   await user.request('POST', '/projects', { name: 'One' })
-  await user.request('POST', '/agents', { name: 'Helper' })
   const { status, body } = await user.request('GET', '/dashboard/summary')
   assert.equal(status, 200)
   assert.equal(body.recentProjects.length, 1)
   assert.ok(Array.isArray(body.usage))
+})
+
+// Agents were retired (PR 13b): no API reads or writes them. The table and
+// its rows stay until a later migration drops them (expand now, drop later).
+test('the agent API is gone, while the agents table and its rows stay', async () => {
+  const me = (await user.request('GET', '/auth/me')).body.user
+  await app.pool.query(`INSERT INTO agents (user_id, name) VALUES ($1, 'Made before PR 13b')`, [me.id])
+
+  for (const [method, path] of [['GET', '/agents'], ['POST', '/agents'], ['GET', '/agents/1'], ['PATCH', '/agents/1'], ['DELETE', '/agents/1']]) {
+    assert.equal((await user.request(method, path, method === 'GET' || method === 'DELETE' ? undefined : { name: 'x' })).status, 404, `${method} ${path}`)
+  }
+  const { rows } = await app.pool.query('SELECT count(*)::int AS n FROM agents WHERE user_id = $1', [me.id])
+  assert.equal(rows[0].n, 1)
+  await user.request('POST', '/projects', { name: 'No counts' })
+  const [project] = (await user.request('GET', '/projects')).body
+  assert.equal('agentCount' in project, false)
 })
 
 test('health endpoints answer, including the real database round trip', async () => {

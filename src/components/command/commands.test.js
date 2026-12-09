@@ -7,8 +7,15 @@ function navigationLabels() {
 }
 
 describe('command palette navigation', () => {
+  // Agents were retired (PR 13b): nothing creates one any more.
+  it('has no agent commands left', () => {
+    const groups = getStaticCommandGroups({ navigate: vi.fn(), onToggleSidebar: vi.fn(), onOpenActivity: vi.fn(), onLogout: vi.fn() })
+    const labels = groups.flatMap((group) => group.items.map((item) => item.label))
+    expect(labels.filter((label) => /agent/i.test(label))).toEqual([])
+  })
+
   it('offers Applications (not "Pipeline"), right after Dashboard', () => {
-    expect(navigationLabels()).toEqual(['Dashboard', 'Applications', 'My CV', 'AI Assistant', 'Agents', 'Projects', 'Settings'])
+    expect(navigationLabels()).toEqual(['Dashboard', 'Applications', 'My CV', 'AI Assistant', 'AI helpers', 'Projects', 'Settings'])
   })
 
   // The label changed, the URL didn't: /applications is not a route.
@@ -26,7 +33,7 @@ describe('command palette navigation', () => {
       Applications: '/pipeline',
       'My CV': '/cv',
       'AI Assistant': '/assistant',
-      Agents: '/agents',
+      'AI helpers': '/agents',
       Projects: '/projects',
       Settings: '/settings',
     })

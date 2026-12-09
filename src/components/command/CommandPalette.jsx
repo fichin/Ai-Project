@@ -2,16 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getStaticCommandGroups } from './commands'
 import { fetchProjects } from '../projects/projectsApi'
-import { fetchAgents } from '../agents/agentsApi'
 import Icon from '../icons/Icon'
 import './CommandPalette.css'
 
 // Global Ctrl+K / Cmd+K command center. Mounted once inside AppShell (see
 // AppShell.jsx), so it only ever exists on authenticated routes — the
-// public Home page never renders it. Navigation/search results all go
-// through the same fetchProjects/fetchAgents calls the Projects/Agents
-// pages already use, so results are inherently scoped to the current user
-// and never include another user's data.
+// public Home page never renders it. Search results go through the same
+// fetchProjects call the Projects page already uses, so results are
+// inherently scoped to the current user and never include another user's
+// data.
 function CommandPalette({ isOpen, onClose, onToggleSidebar, onOpenActivity, onLogout }) {
   const navigate = useNavigate()
   const inputRef = useRef(null)
@@ -20,7 +19,6 @@ function CommandPalette({ isOpen, onClose, onToggleSidebar, onOpenActivity, onLo
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const [projects, setProjects] = useState([])
-  const [agents, setAgents] = useState([])
   const [isSearchLoading, setIsSearchLoading] = useState(false)
 
   useEffect(() => {
@@ -35,10 +33,9 @@ function CommandPalette({ isOpen, onClose, onToggleSidebar, onOpenActivity, onLo
 
       setIsSearchLoading(true)
       try {
-        const [projectsData, agentsData] = await Promise.all([fetchProjects(), fetchAgents()])
+        const projectsData = await fetchProjects()
         if (cancelled) return
         setProjects(projectsData)
-        setAgents(agentsData)
       } catch {
         // A failed search fetch just means Navigation/Create/Actions still
         // work — not worth blocking the whole palette over.
@@ -100,23 +97,12 @@ function CommandPalette({ isOpen, onClose, onToggleSidebar, onOpenActivity, onLo
         onSelect: () => goTo(`/projects/${project.id}`),
       }))
 
-    const agentItems = agents
-      .filter((agent) => agent.name.toLowerCase().includes(trimmed))
-      .slice(0, 5)
-      .map((agent) => ({
-        id: `agent-${agent.id}`,
-        label: agent.name,
-        description: agent.projectName ? `Agent · ${agent.projectName}` : 'Agent',
-        onSelect: () => goTo('/agents', { presetSearch: agent.name }),
-      }))
-
     const searchGroups = []
     if (projectItems.length > 0) searchGroups.push({ id: 'search-projects', label: 'Projects', items: projectItems })
-    if (agentItems.length > 0) searchGroups.push({ id: 'search-agents', label: 'Agents', items: agentItems })
 
     return [...staticGroups, ...searchGroups]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, projects, agents])
+  }, [query, projects])
 
   const flatItems = useMemo(() => groups.flatMap((group) => group.items), [groups])
   // Derived, not stored: the raw `activeIndex` state can point past the end

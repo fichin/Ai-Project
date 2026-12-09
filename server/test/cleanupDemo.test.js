@@ -31,6 +31,9 @@ async function activeDemoVisitor() {
   await visitor.request('POST', '/projects', { name: 'Typed by the visitor' })
   await visitor.request('POST', '/chat', { message: 'hello' })
   await visitor.request('PATCH', '/preferences', { theme: 'dark' })
+  // New demos have no agents (retired in PR 13b), but one created before
+  // that still does until it expires: the cleanup must delete those too.
+  await app.pool.query(`INSERT INTO agents (user_id, name) VALUES ($1, 'Seeded before PR 13b')`, [body.user.id])
   return { ...visitor, id: body.user.id }
 }
 

@@ -25,16 +25,15 @@ function iconCategory(type) {
 
 // Where clicking a notification should go. Projects have their own detail
 // route, so entries always deep-link there (ProjectDetails already renders a
-// friendly "not found" state if the project was since deleted). Agents have
-// no detail route — reuse the exact same list+presetSearch pattern
-// CommandPalette uses for its agent search results (see commands.js /
-// Agents.jsx), rather than inventing a new navigation convention.
+// friendly "not found" state if the project was since deleted). Agents were
+// retired (PR 13b), but older notifications about them can still be in the
+// list: they open /agents, which is now the AI helpers page.
 function resolveNotificationTarget(item) {
   if (item.entityType === 'project' && item.entityId) {
     return { path: `/projects/${item.entityId}` }
   }
   if (item.entityType === 'agent') {
-    return { path: '/agents', state: item.entityName ? { presetSearch: item.entityName } : undefined }
+    return { path: '/agents' }
   }
   return null
 }
@@ -212,7 +211,7 @@ function NotificationsBell() {
               </div>
             ) : items.length === 0 ? (
               <div className="notifications-dropdown-status">
-                <p>You're all caught up. New updates about your projects and agents will show up here.</p>
+                <p>You're all caught up. New updates about your projects will show up here.</p>
               </div>
             ) : (
               <div className="notifications-dropdown-list">

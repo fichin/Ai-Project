@@ -18,11 +18,11 @@ import ResetPassword from './pages/ResetPassword'
 
 // The authenticated pages below are only ever reached once a user is logged
 // in and past ProtectedRoute, so splitting them into their own chunks keeps
-// their code (charts, chat UI, agent/project CRUD, settings) out of the
+// their code (charts, chat UI, project CRUD, settings) out of the
 // bundle every visitor downloads just to see the public Home/Login pages.
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Assistant = lazy(() => import('./pages/Assistant'))
-const Agents = lazy(() => import('./pages/Agents'))
+const AiHelpersPage = lazy(() => import('./pages/AiHelpersPage'))
 const Pipeline = lazy(() => import('./pages/Pipeline'))
 const MyCv = lazy(() => import('./pages/MyCv'))
 const ApplicationDetails = lazy(() => import('./pages/ApplicationDetails'))
@@ -74,7 +74,7 @@ function App() {
                     path="/agents"
                     element={
                       <Suspense fallback={<RoutePageFallback />}>
-                        <Agents />
+                        <AiHelpersPage />
                       </Suspense>
                     }
                   />

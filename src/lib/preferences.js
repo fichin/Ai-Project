@@ -22,7 +22,8 @@ export const LANDING_PAGE_OPTIONS = [
   // The id is the URL the server stores, so it stays /pipeline; only the name changed.
   { id: '/pipeline', label: 'Applications' },
   { id: '/assistant', label: 'AI Assistant' },
-  { id: '/agents', label: 'Agents' },
+  // Same for /agents: the page is called "AI helpers" now.
+  { id: '/agents', label: 'AI helpers' },
   { id: '/projects', label: 'Projects' },
   { id: '/settings', label: 'Settings' },
 ]

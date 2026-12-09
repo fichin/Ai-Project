@@ -1,24 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Button from '../components/Button'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ProjectFormModal from '../components/projects/ProjectFormModal'
-import AgentCard from '../components/agents/AgentCard'
-import AgentFormModal from '../components/agents/AgentFormModal'
-import { nextStatus } from '../components/agents/agentsData'
 import { STATUS_LABELS } from '../components/projects/projectsData'
 import { fetchProject, updateProjectRequest, deleteProjectRequest } from '../components/projects/projectsApi'
-import { fetchAgents, createAgentRequest, updateAgentRequest, deleteAgentRequest } from '../components/agents/agentsApi'
 import { formatDate } from '../lib/formatDate'
 import './ProjectDetails.css'
 
-// The list key Projects.jsx and Agents.jsx already read/write — reusing it
-// here (rather than a page-local cache) is what keeps an agent or project
-// change made from this page visible on those pages without a manual
-// reload, and vice versa.
+// The list key Projects.jsx already reads/writes — reusing it here (rather
+// than a page-local cache) is what keeps a project change made from this
+// page visible on that page without a manual reload, and vice versa.
 const PROJECTS_LIST_KEY = ['projects']
-const AGENTS_QUERY_KEY = ['agents']
 
 // SQLite's datetime('now') returns UTC timestamps like "2026-09-08 14:06:39"
 // (no offset) — same convention already relied on server-side.
@@ -42,7 +36,7 @@ function ProjectDetails() {
     queryKey: ['projects', 'detail', id],
     queryFn: ({ signal }) => fetchProject(id, { signal }),
   })
-  // Same instant-swap-to-loading behavior on Retry as Projects/Agents/
+  // Same instant-swap-to-loading behavior on Retry as Projects and the
   // Dashboard: `error` (and therefore `notFound`) stays set for the
   // duration of a retry — only `isFetching` flips true — so this covers
   // that in-flight window instead of leaving the old status message up.
@@ -55,40 +49,9 @@ function ProjectDetails() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
 
-  const [agentStatusError, setAgentStatusError] = useState(null)
-
-  const [isAgentFormOpen, setIsAgentFormOpen] = useState(false)
-  const [editingAgent, setEditingAgent] = useState(null)
-
-  const [deletingAgent, setDeletingAgent] = useState(null)
-  const [isDeletingAgent, setIsDeletingAgent] = useState(false)
-  const [deleteAgentError, setDeleteAgentError] = useState(null)
-
-  // The agents API is user-scoped, not project-scoped, so this reads the
-  // exact same `['agents']` cache Agents.jsx does and filters it down to
-  // this one project — no new endpoint, and no separate cache to fall out
-  // of sync with the Agents page.
-  const {
-    data: allAgents = [],
-    isLoading: isLoadingAgents,
-    isFetching: isFetchingAgents,
-    error: agentsErrorObj,
-    refetch: refetchAgents,
-  } = useQuery({
-    queryKey: AGENTS_QUERY_KEY,
-    queryFn: ({ signal }) => fetchAgents({ signal }),
-    enabled: Boolean(project),
-  })
-  const agents = useMemo(
-    () => (project ? allAgents.filter((agent) => agent.projectId === project.id) : []),
-    [allAgents, project],
-  )
-  const agentsError = agentsErrorObj?.message ?? null
-  const isShowingAgentsLoadingState = isLoadingAgents || (Boolean(agentsError) && isFetchingAgents)
-
   // Cache sync lives in each mutation's own `onSuccess`/`onError`, mirroring
-  // Projects.jsx/Agents.jsx exactly — a failed mutation never writes to
-  // either shared cache, so it can't corrupt what those pages show.
+  // Projects.jsx exactly — a failed mutation never writes to the shared
+  // cache, so it can't corrupt what that page shows.
   const updateProjectMutation = useMutation({
     mutationFn: (fields) => updateProjectRequest(project.id, fields),
     onSuccess: (updated) => {
@@ -112,53 +75,6 @@ function ProjectDetails() {
     },
   })
 
-  const createAgentMutation = useMutation({
-    mutationFn: (fields) => createAgentRequest(fields),
-    onSuccess: (created) => {
-      queryClient.setQueryData(AGENTS_QUERY_KEY, (prev) => [created, ...(prev ?? [])])
-    },
-  })
-
-  const updateAgentMutation = useMutation({
-    mutationFn: ({ id: agentId, fields }) => updateAgentRequest(agentId, fields),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(AGENTS_QUERY_KEY, (prev) =>
-        (prev ?? []).map((agent) => (agent.id === updated.id ? updated : agent)),
-      )
-    },
-  })
-
-  const deleteAgentMutation = useMutation({
-    mutationFn: (agent) => deleteAgentRequest(agent.id),
-    onSuccess: (_data, agent) => {
-      queryClient.setQueryData(AGENTS_QUERY_KEY, (prev) => (prev ?? []).filter((a) => a.id !== agent.id))
-    },
-  })
-
-  // Same pre-existing optimistic status toggle as Agents.jsx, now against
-  // the cache the two pages share — flip immediately, roll back to the
-  // exact previous snapshot on failure.
-  const toggleAgentStatusMutation = useMutation({
-    mutationFn: ({ id: agentId, status }) => updateAgentRequest(agentId, { status }),
-    onMutate: async ({ id: agentId, status }) => {
-      await queryClient.cancelQueries({ queryKey: AGENTS_QUERY_KEY })
-      const previousAgents = queryClient.getQueryData(AGENTS_QUERY_KEY)
-      queryClient.setQueryData(AGENTS_QUERY_KEY, (prev) =>
-        (prev ?? []).map((a) => (a.id === agentId ? { ...a, status } : a)),
-      )
-      return { previousAgents }
-    },
-    onError: (err, _variables, context) => {
-      if (context?.previousAgents) queryClient.setQueryData(AGENTS_QUERY_KEY, context.previousAgents)
-      setAgentStatusError(err.message)
-    },
-    onSuccess: (updated) => {
-      queryClient.setQueryData(AGENTS_QUERY_KEY, (prev) =>
-        (prev ?? []).map((a) => (a.id === updated.id ? updated : a)),
-      )
-    },
-  })
-
   async function handleSubmitEdit(fields) {
     await updateProjectMutation.mutateAsync(fields)
     setIsFormOpen(false)
@@ -179,65 +95,6 @@ function ProjectDetails() {
     } catch (err) {
       setDeleteError(err.message)
       setIsDeleting(false)
-    }
-  }
-
-  function handleOpenCreateAgent() {
-    setEditingAgent(null)
-    setIsAgentFormOpen(true)
-  }
-
-  function handleOpenEditAgent(agent) {
-    setEditingAgent(agent)
-    setIsAgentFormOpen(true)
-  }
-
-  function handleCloseAgentForm() {
-    setIsAgentFormOpen(false)
-    setEditingAgent(null)
-  }
-
-  async function handleSubmitAgentForm(fields) {
-    if (editingAgent) {
-      await updateAgentMutation.mutateAsync({ id: editingAgent.id, fields })
-    } else {
-      await createAgentMutation.mutateAsync(fields)
-    }
-    handleCloseAgentForm()
-  }
-
-  function handleToggleAgentStatus(agentId) {
-    const agent = agents.find((a) => a.id === agentId)
-    if (!agent) return
-
-    setAgentStatusError(null)
-    // Fire-and-forget, same as Agents.jsx: `mutate` never rejects at the
-    // call site — the optimistic flip, rollback, and error message are all
-    // handled by the mutation's own onMutate/onError above.
-    toggleAgentStatusMutation.mutate({ id: agentId, status: nextStatus(agent.status) })
-  }
-
-  function handleRequestDeleteAgent(agent) {
-    setDeleteAgentError(null)
-    setDeletingAgent(agent)
-  }
-
-  function handleCancelDeleteAgent() {
-    if (isDeletingAgent) return
-    setDeletingAgent(null)
-    setDeleteAgentError(null)
-  }
-
-  async function handleConfirmDeleteAgent() {
-    setIsDeletingAgent(true)
-    setDeleteAgentError(null)
-    try {
-      await deleteAgentMutation.mutateAsync(deletingAgent)
-      setDeletingAgent(null)
-    } catch (err) {
-      setDeleteAgentError(err.message)
-    } finally {
-      setIsDeletingAgent(false)
     }
   }
 
@@ -307,69 +164,7 @@ function ProjectDetails() {
           </div>
         )}
 
-        {project && (
-          <div className="project-details-card project-details-agents">
-            <div className="project-details-agents-header">
-              <h2>Agents{agents.length > 0 ? ` (${agents.length})` : ''}</h2>
-              <Button variant="secondary" onClick={handleOpenCreateAgent}>
-                + Add Agent
-              </Button>
-            </div>
-
-            {agentStatusError && <p className="project-details-agents-error">{agentStatusError}</p>}
-
-            {isShowingAgentsLoadingState ? (
-              <p className="project-details-agents-status">Loading agents...</p>
-            ) : agentsError ? (
-              <div className="project-details-agents-status">
-                <p>{agentsError}</p>
-                <Button variant="secondary" onClick={() => refetchAgents()}>
-                  Retry
-                </Button>
-              </div>
-            ) : agents.length === 0 ? (
-              <p className="project-details-agents-status">
-                No agents assigned to this project yet.
-              </p>
-            ) : (
-              <div className="project-details-agents-grid">
-                {agents.map((agent) => (
-                  <AgentCard
-                    key={agent.id}
-                    agent={agent}
-                    showProject={false}
-                    onToggleStatus={handleToggleAgentStatus}
-                    onEdit={handleOpenEditAgent}
-                    onDelete={handleRequestDeleteAgent}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </div>
-
-      {isAgentFormOpen && (
-        <AgentFormModal
-          agent={editingAgent}
-          lockedProjectId={project.id}
-          lockedProjectName={project.name}
-          onClose={handleCloseAgentForm}
-          onSubmit={handleSubmitAgentForm}
-        />
-      )}
-
-      {deletingAgent && (
-        <ConfirmDialog
-          title="Delete agent"
-          message={`Are you sure you want to delete "${deletingAgent.name}"? This cannot be undone.`}
-          confirmLabel="Delete"
-          isSubmitting={isDeletingAgent}
-          error={deleteAgentError}
-          onConfirm={handleConfirmDeleteAgent}
-          onCancel={handleCancelDeleteAgent}
-        />
-      )}
 
       {isFormOpen && (
         <ProjectFormModal project={project} onClose={() => setIsFormOpen(false)} onSubmit={handleSubmitEdit} />

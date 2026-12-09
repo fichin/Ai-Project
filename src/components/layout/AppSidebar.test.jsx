@@ -26,12 +26,13 @@ describe('AppSidebar', () => {
       'Applications',
       'My CV',
       'AI Assistant',
-      'Agents',
+      'AI helpers',
       'Projects',
       'Settings',
     ])
     expect(screen.getByRole('link', { name: 'Applications' })).toHaveAttribute('href', '/pipeline')
     expect(screen.getByRole('link', { name: 'My CV' })).toHaveAttribute('href', '/cv')
+    expect(screen.getByRole('link', { name: 'AI helpers' })).toHaveAttribute('href', '/agents')
     expect(screen.queryByText('Pipeline')).toBeNull()
   })
 

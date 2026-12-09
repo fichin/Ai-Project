@@ -4,10 +4,10 @@ import { inputsHash } from '../analysis/pricing.js'
 import { runStructuredTask } from '../analysis/runStructuredTask.js'
 import { CV_TAILOR } from './cvTailor.js'
 import { COVER_LETTER } from './coverLetter.js'
+import { INTERVIEW_COACH } from './interviewCoach.js'
 
-// The helpers that exist so far. The database also allows interview_coach
-// (0008); it is added here when its code lands (PR 13b).
-export const HELPERS = { [CV_TAILOR.kind]: CV_TAILOR, [COVER_LETTER.kind]: COVER_LETTER }
+// The three helpers, each allowed by helper_runs' CHECK (0008).
+export const HELPERS = Object.fromEntries([CV_TAILOR, COVER_LETTER, INTERVIEW_COACH].map((helper) => [helper.kind, helper]))
 
 export const isAvailableHelper = (kind) => Object.hasOwn(HELPERS, kind ?? '')
 

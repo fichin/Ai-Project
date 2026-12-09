@@ -24,7 +24,7 @@ export async function getPreferencesForUser(userId) {
 
 // Upsert with a merge against current values (falling back to defaults for a
 // user who has no row yet) — same partial-update pattern as
-// projectsRepository/agentsRepository/usersRepository.
+// projectsRepository/usersRepository.
 export async function updatePreferencesForUser(userId, fields) {
   const current = await getPreferencesForUser(userId)
   const merged = { ...current, ...fields }

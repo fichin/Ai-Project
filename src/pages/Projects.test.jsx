@@ -18,7 +18,6 @@ const project = {
   description: 'First project',
   status: 'active',
   lastUpdated: 'Just now',
-  agentCount: 0,
 }
 
 // Mimics real fetch: resolves/rejects like a plain promise, but also rejects
@@ -142,8 +141,7 @@ describe('Projects — mutations', () => {
       description: '',
       status: 'planning',
       lastUpdated: 'Just now',
-      agentCount: 0,
-    }
+        }
     createProjectRequest.mockResolvedValueOnce(created)
 
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Beta' } })
