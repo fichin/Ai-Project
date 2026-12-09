@@ -61,11 +61,15 @@ export async function getApplicationByIdForUser(id, userId, db = getPostgresPool
   )
   if (!rows[0]) return null
 
+  // In the order the rows were written (the id), not by created_at: now() is
+  // when a transaction started, so of two status changes at once, the one
+  // that waited for the row lock can carry the earlier time. Status changes
+  // are written one at a time under that lock, so the ids follow the chain.
   const events = await db.query(
     `SELECT id, from_status, to_status, created_at
      FROM application_events
      WHERE application_id = $1
-     ORDER BY created_at, id`,
+     ORDER BY id`,
     [id],
   )
   return { ...toApplication(rows[0]), events: events.rows }

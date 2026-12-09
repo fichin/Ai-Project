@@ -245,6 +245,23 @@ test('the sample CV bullets, cover letter and interview prep pass the real check
   assert.ok(questions.some((q) => q.answerPoints.length === 0 && q.gap !== ''))
 })
 
+// The application page shows each history in id order: the seed must write
+// every step after the one before it.
+test('each seeded history, in id order, is one unbroken chain', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+  const { rows } = await database.pool.query(
+    `SELECT e.application_id, e.from_status, e.to_status
+     FROM application_events e JOIN applications a ON a.id = e.application_id
+     WHERE a.user_id = $1 ORDER BY e.application_id, e.id`,
+    [userId],
+  )
+  for (let i = 0; i < rows.length; i += 1) {
+    const before = rows[i - 1]?.application_id === rows[i].application_id ? rows[i - 1].to_status : null
+    assert.equal(rows[i].from_status, before, `application ${rows[i].application_id}, event ${i}`)
+  }
+})
+
 test('every seeded time is in the past, relative to when the seed ran', async () => {
   const now = new Date()
   const userId = await demoUser()
