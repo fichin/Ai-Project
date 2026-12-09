@@ -91,7 +91,8 @@ function questionProblems(question, index, { cvText, jobAdText }) {
 
   const gap = typeof question?.gap === 'string' ? question.gap : ''
   if (gap.length > LIMITS.maxGap) problems.push(`${name} gap is too long.`)
-  if (!question?.answerPoints && gap.trim() === '') problems.push(`${name} has no answer points, so it needs a gap.`)
+  // points is [] whether the list is empty (what strict mode sends) or missing.
+  if (points.length === 0 && gap.trim() === '') problems.push(`${name} has no answer points, so it needs a gap.`)
   return problems
 }
 

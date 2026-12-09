@@ -93,10 +93,13 @@ describe('Interview coach: validate', () => {
   })
 
   // The honest case: the CV has nothing for this question. Then the gap is
-  // the answer, so it can't be empty.
+  // the answer, so it can't be empty. Strict mode always sends every field,
+  // so "no points" arrives as [] (and "no gap" as "" or blanks), never missing.
   test('a question with no answer points must say what the gap is', () => {
-    const problems = validate(withQuestion(2, { answerPoints: undefined, gap: '' }))
-    assert.match(problems.join(' '), /Question 3 has no answer points, so it needs a gap/)
+    for (const gap of ['', '   ']) {
+      const problems = validate(withQuestion(2, { answerPoints: [], gap }))
+      assert.deepEqual(problems, ['Question 3 has no answer points, so it needs a gap.'], `gap ${JSON.stringify(gap)}`)
+    }
     assert.deepEqual(validate(GOOD), [], 'with a gap, no points is fine')
   })
 
