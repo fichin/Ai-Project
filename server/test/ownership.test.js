@@ -113,7 +113,7 @@ test("documents: Bob gets 404 for Ada's CV, its text and its file, and nothing c
 
 test('every protected route refuses a request without a session', async () => {
   const anonymous = app.client()
-  for (const path of ['/applications', '/documents', '/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity']) {
+  for (const path of ['/applications', '/documents', '/projects', '/agents', '/conversations', '/notifications', '/preferences', '/dashboard/summary', '/activity', '/helper-runs']) {
     assert.equal((await anonymous.request('GET', path)).status, 401, path)
   }
   assert.equal((await anonymous.request('POST', '/chat', { message: 'hi' })).status, 401)

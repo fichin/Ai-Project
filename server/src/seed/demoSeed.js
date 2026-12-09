@@ -38,46 +38,6 @@ const PROJECTS = [
   },
 ]
 
-// project: the name of one of the projects above, or null.
-const AGENTS = [
-  {
-    name: 'Copy editor',
-    description: 'Tightens the text on portfolio pages and keeps the tone consistent.',
-    status: 'active',
-    project: 'Portfolio site redesign',
-    at: [12, 1],
-  },
-  {
-    name: 'CV reviewer',
-    description: 'Compares my CV with a job ad and lists the skills it is missing.',
-    status: 'active',
-    project: 'Frontend job search: spring 2027',
-    at: [10, 4],
-  },
-  {
-    name: 'Cover letter drafter',
-    description: 'Writes a first draft from the job ad and my CV, for me to rewrite.',
-    status: 'draft',
-    project: 'Frontend job search: spring 2027',
-    at: [9, 2],
-  },
-  {
-    name: 'Interview coach',
-    description: 'Asks practice questions for frontend interviews and reviews my answers.',
-    status: 'paused',
-    project: 'Frontend job search: spring 2027',
-    at: [8, 5],
-    pausedAt: [3, 2],
-  },
-  {
-    name: 'Release notes writer',
-    description: 'Turns a list of merged pull requests into short release notes.',
-    status: 'draft',
-    project: null,
-    at: [6, 3],
-  },
-]
-
 const CONVERSATIONS = [
   {
     title: 'Tailoring my CV for a frontend role',
@@ -413,28 +373,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
   // RETURNING order isn't guaranteed for a multi-row insert, so match by name.
   const projectId = new Map(projects.map((p) => [p.name, p.id]))
 
-  const agents = await insertMany(
-    client,
-    'agents',
-    {
-      user_id: 'int',
-      project_id: 'int',
-      name: 'text',
-      description: 'text',
-      status: 'text',
-      created_at: 'timestamptz',
-      updated_at: 'timestamptz',
-    },
-    AGENTS.map((a) => ({
-      ...a,
-      user_id: userId,
-      project_id: a.project ? projectId.get(a.project) : null,
-      created_at: ago(now, a.at),
-      updated_at: ago(now, a.pausedAt ?? a.at),
-    })),
-    'id, name',
-  )
-  const agentId = new Map(agents.map((a) => [a.name, a.id]))
 
   const conversations = await insertMany(
     client,
@@ -617,8 +555,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
   // The same events the routes log when a user creates or changes things.
   const events = [
     ...PROJECTS.map((p) => ({ type: 'project_created', entity_type: 'project', entity_id: projectId.get(p.name), entity_name: p.name, created_at: ago(now, p.at) })),
-    ...AGENTS.map((a) => ({ type: 'agent_created', entity_type: 'agent', entity_id: agentId.get(a.name), entity_name: a.name, created_at: ago(now, a.at) })),
-    ...AGENTS.filter((a) => a.pausedAt).map((a) => ({ type: 'agent_updated', entity_type: 'agent', entity_id: agentId.get(a.name), entity_name: a.name, created_at: ago(now, a.pausedAt) })),
   ].map((e) => ({ ...e, user_id: userId }))
   const eventColumns = { user_id: 'int', type: 'text', entity_type: 'text', entity_id: 'int', entity_name: 'text', created_at: 'timestamptz' }
   await insertMany(client, 'activity_events', eventColumns, events)
@@ -633,7 +569,6 @@ export async function seedDemoUser(client, userId, now = new Date()) {
 
   return {
     projects: projects.length,
-    agents: agents.length,
     conversations: conversations.length,
     messages: messages.length,
     activityEvents: events.length,

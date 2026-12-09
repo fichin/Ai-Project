@@ -83,7 +83,6 @@ test('theme: a demo visitor starts dark', async () => {
 
 test('the dashboard counts what the user has', async () => {
   await user.request('POST', '/projects', { name: 'One' })
-  await user.request('POST', '/agents', { name: 'Helper' })
   const { status, body } = await user.request('GET', '/dashboard/summary')
   assert.equal(status, 200)
   assert.equal(body.recentProjects.length, 1)

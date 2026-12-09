@@ -1,7 +1,13 @@
 import { Router } from 'express'
 import { getApplicationByIdForUser } from '../db/applicationsRepository.js'
-import { listHelperRunsForApplication } from '../db/helperRunsRepository.js'
-import { HelperError, HELPER_ERRORS, startHelperRun } from '../services/helpers/helperService.js'
+import { listHelperRunsForApplication, listRecentHelperRunsForUser } from '../db/helperRunsRepository.js'
+import {
+  HelperError,
+  HELPER_ERRORS,
+  helperUsageFor,
+  startHelperRun,
+  toHelperRunSummary,
+} from '../services/helpers/helperService.js'
 import { HELPERS } from '../services/helpers/runHelper.js'
 import { inputsHash } from '../services/analysis/pricing.js'
 import { helperRunLimiter } from '../middleware/rateLimiters.js'
@@ -44,6 +50,17 @@ async function listFor(applicationId, userId) {
   const rows = await listHelperRunsForApplication(applicationId, userId)
   return rows.map((row) => toHelperRunDto(row, application.job_posting.raw_text ?? ''))
 }
+
+// The AI helpers page: the user's recent runs across applications, and how
+// many of today's runs are used.
+router.get(
+  '/helper-runs',
+  asyncHandler(async (req, res) => {
+    const rows = await listRecentHelperRunsForUser(req.user.id)
+    const usage = await helperUsageFor({ userId: req.user.id, isDemo: req.user.is_demo })
+    res.json({ runs: rows.map(toHelperRunSummary), ...usage })
+  }),
+)
 
 // Newest first, every helper together; the page picks each helper's latest.
 router.get(

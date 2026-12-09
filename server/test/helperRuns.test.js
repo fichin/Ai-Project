@@ -224,3 +224,53 @@ test('a demo visitor gets 2 live helper runs a day', async () => {
   assert.equal(third.status, 429)
   assert.match(third.body.error, /your 2 AI helper runs/)
 })
+
+// The AI helpers page and the dashboard: every application's runs together.
+test("GET /helper-runs lists the user's recent runs across applications, with today's usage", async () => {
+  const documentId = await cvFor(ada)
+  const acme = await applicationFor(ada)
+  const { body: globex } = await ada.request('POST', '/applications', { company: 'Globex', title: 'React Developer', rawText: JOB_AD })
+  await run(ada, acme, documentId, 'cv_tailor')
+  await run(ada, globex.id, documentId, 'interview_coach')
+
+  const res = await ada.request('GET', '/helper-runs')
+  assert.equal(res.status, 200)
+  assert.equal(res.body.usedToday, 2)
+  assert.equal(res.body.dailyCap, 3)
+  assert.deepEqual(
+    res.body.runs.map((r) => [r.helper, r.status, r.applicationId, r.company, r.title]),
+    [
+      ['interview_coach', 'succeeded', globex.id, 'Globex', 'React Developer'],
+      ['cv_tailor', 'succeeded', acme, 'Acme', 'Frontend Developer'],
+    ],
+  )
+  assert.equal(typeof res.body.runs[0].relativeTime, 'string')
+  assert.equal('output' in res.body.runs[0], false, 'the list is a summary: drafts stay on the application page')
+})
+
+test("GET /helper-runs never shows another user's runs, and a demo has its own cap", async () => {
+  await run(ada, await applicationFor(ada), await cvFor(ada))
+  const bob = await app.signedInUser()
+  assert.deepEqual((await bob.request('GET', '/helper-runs')).body, { runs: [], usedToday: 0, dailyCap: 3 })
+
+  const visitor = app.client()
+  assert.equal((await visitor.request('POST', '/demo')).status, 201)
+  const demo = (await visitor.request('GET', '/helper-runs')).body
+  assert.equal(demo.dailyCap, 2)
+  assert.equal(demo.usedToday, 0, 'the seeded sample drafts never reached the model')
+})
+
+test('the dashboard counts AI helper runs and shows the recent ones', async () => {
+  const applicationId = await applicationFor(ada)
+  const documentId = await cvFor(ada)
+  await run(ada, applicationId, documentId, 'cover_letter')
+
+  const { body } = await ada.request('GET', '/dashboard/summary')
+  assert.deepEqual(body.stats.helperRuns, { total: 1, usedToday: 1, dailyCap: 3 })
+  assert.equal('agents' in body.stats, false)
+  assert.equal('agentActivity' in body, false)
+  assert.deepEqual(
+    body.recentHelperRuns.map((r) => [r.helper, r.company]),
+    [['cover_letter', 'Acme']],
+  )
+})

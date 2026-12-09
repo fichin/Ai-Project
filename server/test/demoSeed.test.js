@@ -20,7 +20,6 @@ import { findFabricatedEvidence } from '../src/services/analysis/evidence.js'
 // Every table the seed writes to, each reachable from the user.
 const PER_USER = {
   projects: 'SELECT count(*)::int AS n FROM projects WHERE user_id = $1',
-  agents: 'SELECT count(*)::int AS n FROM agents WHERE user_id = $1',
   conversations: 'SELECT count(*)::int AS n FROM conversations WHERE user_id = $1',
   messages: 'SELECT count(*)::int AS n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.user_id = $1',
   activityEvents: 'SELECT count(*)::int AS n FROM activity_events WHERE user_id = $1',
@@ -78,10 +77,9 @@ test('seeds every table for that user, and reports what it seeded', async () => 
 
   assert.deepEqual(summary, {
     projects: 4,
-    agents: 5,
     conversations: 2,
     messages: 12,
-    activityEvents: 10,
+    activityEvents: 4,
     notifications: 3,
     jobPostings: 8,
     applications: 8,
@@ -93,6 +91,15 @@ test('seeds every table for that user, and reports what it seeded', async () => 
   assert.deepEqual(await countsFor(userId), summary)
 })
 
+// Agents are retired (PR 13b): the table stays until a later migration drops
+// it, but a new demo has none. The AI helpers took their place.
+test('the demo seeds no agents', async () => {
+  const userId = await demoUser()
+  await seed(userId)
+  const { rows } = await database.pool.query('SELECT count(*)::int AS n FROM agents WHERE user_id = $1', [userId])
+  assert.equal(rows[0].n, 0)
+})
+
 test('every status has an example, and two notifications are unread', async () => {
   const userId = await demoUser()
   await seed(userId)
@@ -100,25 +107,19 @@ test('every status has an example, and two notifications are unread', async () =
 
   const projects = await pool.query('SELECT status FROM projects WHERE user_id = $1 ORDER BY status', [userId])
   assert.deepEqual(projects.rows.map((r) => r.status), ['active', 'archived', 'completed', 'planning'])
-  const agents = await pool.query('SELECT DISTINCT status FROM agents WHERE user_id = $1 ORDER BY status', [userId])
-  assert.deepEqual(agents.rows.map((r) => r.status), ['active', 'draft', 'paused'])
   const applications = await pool.query('SELECT DISTINCT status FROM applications WHERE user_id = $1 ORDER BY status', [userId])
   assert.deepEqual(applications.rows.map((r) => r.status), ['applied', 'interviewing', 'offer', 'rejected', 'saved', 'withdrawn'])
   const unread = await pool.query('SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [userId])
   assert.equal(unread.rows[0].n, 2)
 })
 
-test('two demo users get separate data, and agents only point at their own projects', async () => {
+test('two demo users get separate data, and events only point at their own projects', async () => {
   const ada = await demoUser()
   const bob = await demoUser()
   await seed(ada)
   await seed(bob)
 
   assert.deepEqual(await countsFor(ada), await countsFor(bob))
-  const crossed = await database.pool.query(
-    `SELECT count(*)::int AS n FROM agents a JOIN projects p ON p.id = a.project_id WHERE a.user_id <> p.user_id`,
-  )
-  assert.equal(crossed.rows[0].n, 0)
   const crossedEvents = await database.pool.query(
     `SELECT count(*)::int AS n FROM activity_events e JOIN projects p ON e.entity_type = 'project' AND p.id = e.entity_id
      WHERE e.user_id <> p.user_id`,
@@ -132,7 +133,7 @@ test('seeded names are unique, so ids can be matched back by name', async () => 
   const userId = await demoUser()
   await seed(userId)
 
-  for (const [table, column] of [['projects', 'name'], ['agents', 'name'], ['conversations', 'title'], ['job_postings', 'company']]) {
+  for (const [table, column] of [['projects', 'name'], ['conversations', 'title'], ['job_postings', 'company']]) {
     const { rows } = await database.pool.query(
       `SELECT count(*)::int AS total, count(DISTINCT ${column})::int AS distinct FROM ${table} WHERE user_id = $1`,
       [userId],
@@ -246,7 +247,6 @@ test('every seeded time is in the past, relative to when the seed ran', async ()
   const { rows } = await database.pool.query(
     `SELECT max(t) AS newest FROM (
        SELECT created_at AS t FROM projects WHERE user_id = $1
-       UNION ALL SELECT updated_at FROM agents WHERE user_id = $1
        UNION ALL SELECT updated_at FROM conversations WHERE user_id = $1
        UNION ALL SELECT read_at FROM notifications WHERE user_id = $1
        UNION ALL SELECT created_at FROM activity_events WHERE user_id = $1

@@ -1,14 +1,14 @@
 import StatCard from '../dashboard/StatCard'
 import ActivityChart from '../dashboard/ActivityChart'
 import RecentProjects from '../dashboard/RecentProjects'
-import AgentActivity from '../dashboard/AgentActivity'
+import RecentHelperRuns from '../dashboard/RecentHelperRuns'
 import SectionHead from './SectionHead'
 import Reveal from './Reveal'
-import { heroStats, usageData, recentProjects, agentActivity } from './homeData'
+import { heroStats, usageData, recentProjects, recentHelperRuns } from './homeData'
 import './ProductStory.css'
 
 // A preview of the real authenticated Dashboard, built from the exact same
-// components it uses (StatCard/ActivityChart/RecentProjects/AgentActivity)
+// components it uses (StatCard/ActivityChart/RecentProjects/RecentHelperRuns)
 // with static presentation data — so this is a faithful preview of the
 // product, not a lookalike mockup, and never calls the live API.
 function ProductStory() {
@@ -44,7 +44,7 @@ function ProductStory() {
               <RecentProjects projects={recentProjects} />
             </div>
             <div className="product-story-side">
-              <AgentActivity agents={agentActivity} />
+              <RecentHelperRuns runs={recentHelperRuns} />
             </div>
           </div>
         </div>

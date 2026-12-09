@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Dashboard from './Dashboard'
@@ -13,12 +13,12 @@ const summary = {
   stats: {
     conversations: { total: 11, trendPct: 5, last7Days: 3 },
     projects: { active: 2, total: 4 },
-    agents: { total: 3, active: 1 },
+    helperRuns: { total: 7, usedToday: 2, dailyCap: 10 },
     messages: { total: 44, trendPct: -2, last7Days: 10 },
   },
   usage: [],
   recentProjects: [],
-  agentActivity: [],
+  recentHelperRuns: [],
   recentActivity: [],
 }
 
@@ -78,6 +78,37 @@ describe('Dashboard — summary query', () => {
     expect(screen.getByText('3 in the last 7 days')).toBeInTheDocument()
     expect(screen.getByText('44')).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
+  })
+
+  it('counts AI helper runs and lists the recent ones, each linking to its application', async () => {
+    fetchDashboardSummary.mockResolvedValue({
+      ...summary,
+      recentHelperRuns: [
+        { id: 3, helper: 'interview_coach', status: 'succeeded', applicationId: 12, company: 'Globex', title: 'React Developer', relativeTime: '5m ago' },
+        { id: 2, helper: 'cv_tailor', status: 'failed', applicationId: 11, company: 'Acme', title: 'Frontend Developer', relativeTime: '1h ago' },
+      ],
+    })
+    renderDashboard()
+
+    // The label shows while loading too: wait for the numbers.
+    expect(await screen.findByText('2 of 10 used today')).toBeInTheDocument()
+    expect(screen.getByText('AI helper runs')).toBeInTheDocument()
+    expect(screen.getByText('7')).toBeInTheDocument()
+    expect(screen.queryByText('Agents')).not.toBeInTheDocument()
+
+    const recent = screen.getByRole('region', { name: 'Recent AI helper runs' })
+    expect(within(recent).getByRole('link', { name: /Interview prep.*Globex/ })).toHaveAttribute('href', '/pipeline/12')
+    expect(within(recent).getByRole('link', { name: /Tailored CV bullets.*Acme/ })).toHaveAttribute('href', '/pipeline/11')
+    expect(within(recent).getByText("Didn't finish")).toBeInTheDocument()
+    expect(within(recent).getByRole('link', { name: 'All AI helpers' })).toHaveAttribute('href', '/agents')
+  })
+
+  it('without helper runs, points to the applications', async () => {
+    fetchDashboardSummary.mockResolvedValue(summary)
+    renderDashboard()
+    const recent = await screen.findByRole('region', { name: 'Recent AI helper runs' })
+    expect(await within(recent).findByText(/No AI helper runs yet/)).toBeInTheDocument()
+    expect(within(recent).getByRole('link', { name: 'Open an application' })).toHaveAttribute('href', '/pipeline')
   })
 
   it('passes an AbortSignal that is aborted when the component unmounts', async () => {

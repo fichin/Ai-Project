@@ -4,6 +4,7 @@ import { daysAgo } from '../../db/postgresClient.js'
 import { getApplicationByIdForUser } from '../../db/applicationsRepository.js'
 import { getDocumentForUser } from '../../db/documentsRepository.js'
 import { countHelperRunsByUserSince, createHelperRun } from '../../db/helperRunsRepository.js'
+import { formatRelativeTime } from '../../utils/formatRelativeTime.js'
 import { countAiCallsSince } from '../../db/aiUsageRepository.js'
 import { HELPERS, getHelperModel, isAvailableHelper, runHelper } from './runHelper.js'
 
@@ -27,6 +28,27 @@ export const HELPER_ERRORS = {
 // One daily cap shared by all the helpers, separate from the fit check's.
 export function helperCapFor({ isDemo = false } = {}) {
   return isDemo ? env.aiUsageCaps.demo.maxHelperRunsPerUserPerDay : env.aiUsageCaps.maxHelperRunsPerUserPerDay
+}
+
+// "N of M used today", counted exactly like the cap below (the last 24 hours,
+// only runs that reached the model).
+export async function helperUsageFor({ userId, isDemo = false }) {
+  return { usedToday: await countHelperRunsByUserSince(userId, daysAgo(1)), dailyCap: helperCapFor({ isDemo }) }
+}
+
+// One run in a list (the AI helpers page, the dashboard): what, for which
+// application, and when. The draft itself stays on the application's page.
+export function toHelperRunSummary(row) {
+  return {
+    id: row.id,
+    helper: row.helper,
+    status: row.status,
+    applicationId: row.application_id,
+    company: row.company,
+    title: row.title,
+    createdAt: row.created_at,
+    relativeTime: formatRelativeTime(row.created_at),
+  }
 }
 
 export const defaultHelperDeps = {

@@ -7,7 +7,7 @@
 export const heroStats = [
   { icon: 'chat', label: 'AI Conversations', value: 1284, trendPct: 12, secondary: '86 in the last 7 days' },
   { icon: 'folder', label: 'Active Projects', value: 12, secondary: '18 total projects' },
-  { icon: 'bot', label: 'Agents', value: 7, secondary: '5 currently active' },
+  { icon: 'bot', label: 'AI helper runs', value: 23, secondary: '4 of 10 used today' },
   { icon: 'spark', label: 'AI Messages', value: 4820, trendPct: 18, secondary: '640 in the last 7 days' },
 ]
 
@@ -25,10 +25,11 @@ export const recentProjects = [
   { id: 'p3', name: 'Content Pipeline', status: 'planning', agentCount: 1, lastUpdated: '1d ago' },
 ]
 
-export const agentActivity = [
-  { id: 'a1', name: 'Research Agent', status: 'active', projectName: 'Research Intelligence', lastUpdated: '2h ago' },
-  { id: 'a2', name: 'Analysis Agent', status: 'active', projectName: 'Pricing Intelligence', lastUpdated: '5h ago' },
-  { id: 'a3', name: 'Support Agent', status: 'paused', projectName: 'Content Pipeline', lastUpdated: '1d ago' },
+// Shaped like the dashboard's recentHelperRuns. Made-up companies.
+export const recentHelperRuns = [
+  { id: 'r1', helper: 'interview_coach', status: 'succeeded', applicationId: 1, company: 'Northwind Labs', title: 'Junior Frontend Developer', relativeTime: '2h ago' },
+  { id: 'r2', helper: 'cover_letter', status: 'succeeded', applicationId: 1, company: 'Northwind Labs', title: 'Junior Frontend Developer', relativeTime: '3h ago' },
+  { id: 'r3', helper: 'cv_tailor', status: 'succeeded', applicationId: 2, company: 'Blue Harbor', title: 'React Developer', relativeTime: '1d ago' },
 ]
 
 export const assistantExchange = {
